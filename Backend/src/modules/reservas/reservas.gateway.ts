@@ -6,7 +6,7 @@ import { JwtStrategy, JwtPayload } from '../auth/security/jwt.strategy';
 import { originAllowed } from '../../core/config/security.config';
 import { UsuarioRestauranteAccesoService } from '../usuario-restaurante/usuario-restaurante-acceso.service';
 
-type ReservationEvent = { id: number; idUsuario: number; idRestaurante: number; estado: string; [key: string]: unknown };
+type ReservationEvent = { id: number; idUsuario: number | null; idRestaurante: number; estado: string; [key: string]: unknown };
 
 @WebSocketGateway({
   cors: { origin: (origin, cb) => cb(null, originAllowed(origin)) },
@@ -51,7 +51,7 @@ export class ReservasGateway implements OnGatewayInit, OnGatewayConnection, OnGa
   // Publica el evento de una nueva reserva.
   emitNuevaReserva(event: ReservationEvent) { return this.emitToAuthorized('nueva_reserva', event); }
   // Publica el evento de una reserva actualizada.
-  emitActualizacionReserva(id: number, estado: string, idRestaurante: number, idUsuario: number) {
+  emitActualizacionReserva(id: number, estado: string, idRestaurante: number, idUsuario: number | null) {
     return this.emitToAuthorized('reserva_actualizada', { id, estado, idRestaurante, idUsuario });
   }
 
@@ -62,7 +62,7 @@ export class ReservasGateway implements OnGatewayInit, OnGatewayConnection, OnGa
         try {
           // Revalidar cuenta, revocación y propiedad incluso en conexiones ya abiertas.
           const user = await this.strategy.validate(socket.data.auth);
-          if (user.id === event.idUsuario) {
+          if (event.idUsuario !== null && user.id === event.idUsuario) {
             socket.emit(name, event);
             continue;
           }

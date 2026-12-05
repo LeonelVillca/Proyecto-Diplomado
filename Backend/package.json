@@ -15,6 +15,7 @@
     "preflight:prod": "node scripts/preflight-production.cjs",
     "migrate:normalize": "node scripts/apply-security-migration.cjs --normalize",
     "migrate:mesa-bloqueos": "node scripts/apply-security-migration.cjs --mesa-bloqueos-horarios",
+    "migrate:reservas-canales": "node scripts/apply-security-migration.cjs --reservas-canales",
     "db:configure-runtime-role": "node scripts/configure-runtime-db-role.cjs",
     "db:verify": "node scripts/verify-database-integrity.cjs",
     "db:preview-normalization": "node scripts/preview-normalization.cjs",

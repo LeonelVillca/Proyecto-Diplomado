@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import { ReservasService } from './reservas.service';
 import { CrearReservaDto } from './dto/crear-reserva.dto';
+import { CrearReservaExternaDto } from './dto/crear-reserva-externa.dto';
 import { ActualizarReservaDto } from './dto/actualizar-reserva.dto';
 import { ConsultarDisponibilidadDto } from './dto/consultar-disponibilidad.dto';
 import { ConsultarOcupacionDto } from './dto/consultar-ocupacion.dto';
@@ -44,6 +45,17 @@ export class ReservasController {
       );
     }
     return this.reservasService.crear(dto);
+  }
+
+  // Registra una reserva recibida por teléfono, WhatsApp o presencialmente.
+  @Roles('admin_restaurante', 'admin_sistema')
+  @CheckOwnership('reserva')
+  @Post('restaurante/:idRestaurante/externas')
+  crearExterna(
+    @Param('idRestaurante', ParseIntPipe) idRestaurante: number,
+    @Body() dto: CrearReservaExternaDto,
+  ) {
+    return this.reservasService.crearExterna(idRestaurante, dto);
   }
 
   // Lista las reservas.
@@ -102,7 +114,7 @@ export class ReservasController {
   async buscarPorId(@Param('id', ParseIntPipe) id: number, @Req() req: any) {
     const reserva = await this.reservasService.buscarPorId(id);
 
-    if (reserva.usuario.id === req.user.id) return reserva;
+    if (reserva.usuario?.id === req.user.id) return reserva;
     const acceso = await this.accesoRestaurante.obtenerAcceso(req.user.id);
     if (
       this.accesoRestaurante.puedeAdministrar(

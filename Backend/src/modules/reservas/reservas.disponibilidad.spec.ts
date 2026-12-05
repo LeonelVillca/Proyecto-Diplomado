@@ -375,6 +375,35 @@ describe('Disponibilidad de reservas', () => {
     );
   });
 
+  it('muestra el nombre de una reserva externa en la ocupación de la mesa', async () => {
+    const { service, queryBuilder } = crearServicio([]);
+    queryBuilder.getMany.mockResolvedValue([
+      {
+        id: 82,
+        estado: 'confirmada',
+        fecha: consulta.fecha,
+        hora: consulta.hora,
+        duracionMinutos: 60,
+        numeroPersonas: 2,
+        mesa: { id: 1 },
+        usuario: null,
+        nombreContacto: 'Ana Rojas',
+      },
+    ] as any);
+    await expect(
+      service.consultarOcupacionRestaurante(7, consulta.fecha, consulta.hora),
+    ).resolves.toMatchObject({
+      mesas: [
+        {
+          idMesa: 1,
+          disponible: false,
+          reserva: { id: 82, cliente: 'Ana Rojas' },
+        },
+        { idMesa: 2, disponible: true, reserva: null },
+      ],
+    });
+  });
+
   it('rechaza el POST aunque el cliente envíe una mesa reservada directamente', async () => {
     const { service, reservasRepo, usuariosRepo, mesasRepo, manager } =
       crearServicio([]);

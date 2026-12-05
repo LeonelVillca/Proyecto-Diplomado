@@ -15,9 +15,9 @@ export class Reserva {
   @PrimaryGeneratedColumn({ name: 'id_reserva' })
   id: number;
 
-  @ManyToOne(() => Usuario, { onDelete: 'CASCADE', nullable: false })
+  @ManyToOne(() => Usuario, { onDelete: 'CASCADE', nullable: true })
   @JoinColumn({ name: 'id_usuario' })
-  usuario: Usuario;
+  usuario: Usuario | null;
 
   @ManyToOne(() => Mesa, { onDelete: 'RESTRICT', nullable: false })
   @JoinColumn({ name: 'id_mesa' })
@@ -38,8 +38,17 @@ export class Reserva {
   @Column({ type: 'varchar', length: 20, default: 'pendiente' })
   estado: string;
 
+  @Column({ type: 'varchar', length: 20, default: 'app' })
+  origen: 'app' | 'telefono' | 'whatsapp' | 'presencial';
+
+  @Column({ name: 'nombre_contacto', type: 'varchar', length: 150, nullable: true })
+  nombreContacto: string | null;
+
+  @Column({ name: 'telefono_contacto', type: 'varchar', length: 30, nullable: true })
+  telefonoContacto: string | null;
+
   @Column({ type: 'varchar', length: 255, nullable: true })
-  comentarios: string;
+  comentarios: string | null;
 
   @CreateDateColumn({ name: 'fecha_creacion' })
   fechaCreacion: Date;

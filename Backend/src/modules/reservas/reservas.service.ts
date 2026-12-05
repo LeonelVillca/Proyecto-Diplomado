@@ -2,11 +2,13 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, MoreThanOrEqual, Repository, SelectQueryBuilder } from 'typeorm';
 import { Reserva } from './reserva.entity';
 import { CrearReservaDto } from './dto/crear-reserva.dto';
+import { CrearReservaExternaDto } from './dto/crear-reserva-externa.dto';
 import { ActualizarReservaDto } from './dto/actualizar-reserva.dto';
 import { ConsultarDisponibilidadDto } from './dto/consultar-disponibilidad.dto';
 import { Usuario } from '../usuarios/usuario.entity';
@@ -23,6 +25,16 @@ import {
   liberarEstadosMesaVencidos,
   MARGEN_PREVIO_RESERVA_MINUTOS,
 } from '../mesa/mesa-estado';
+
+type DatosCrearReserva = Pick<
+  CrearReservaDto,
+  'idMesa' | 'fecha' | 'hora' | 'numeroPersonas' | 'comentarios'
+> & {
+  idUsuario: number | null;
+  origen: Reserva['origen'];
+  nombreContacto: string | null;
+  telefonoContacto: string | null;
+};
 
 @Injectable()
 export class ReservasService {
@@ -44,6 +56,55 @@ export class ReservasService {
 
   // Crea una reserva.
   async crear(dto: CrearReservaDto): Promise<Reserva> {
+    return this.guardarReserva({
+      idUsuario: dto.idUsuario,
+      idMesa: dto.idMesa,
+      fecha: dto.fecha,
+      hora: dto.hora,
+      numeroPersonas: dto.numeroPersonas,
+      comentarios: dto.comentarios,
+      origen: 'app',
+      nombreContacto: null,
+      telefonoContacto: null,
+    });
+  }
+
+  // Crea una reserva externa pendiente para una mesa del restaurante.
+  async crearExterna(
+    idRestaurante: number,
+    dto: CrearReservaExternaDto,
+  ): Promise<Reserva> {
+    const nombreContacto = dto.nombreContacto?.trim();
+    const telefonoContacto = dto.telefonoContacto?.trim() || null;
+    if (!nombreContacto) {
+      throw new BadRequestException('Indica el nombre del cliente');
+    }
+    if (dto.origen !== 'presencial' && !telefonoContacto) {
+      throw new BadRequestException(
+        'Indica el teléfono del cliente para este canal',
+      );
+    }
+    return this.guardarReserva(
+      {
+        idUsuario: null,
+        idMesa: dto.idMesa,
+        fecha: dto.fecha,
+        hora: dto.hora,
+        numeroPersonas: dto.numeroPersonas,
+        comentarios: dto.comentarios,
+        origen: dto.origen,
+        nombreContacto,
+        telefonoContacto,
+      },
+      idRestaurante,
+    );
+  }
+
+  // Aplica las mismas reglas de mesa, horario y solapamiento a ambos canales.
+  private async guardarReserva(
+    datos: DatosCrearReserva,
+    idRestaurante?: number,
+  ): Promise<Reserva> {
     let resultado: { guardada: Reserva; mesa: Mesa };
     try {
       resultado = await this.reservasRepo.manager.transaction(
@@ -55,32 +116,40 @@ export class ReservasService {
           // UPDATE sobre el lado nullable del LEFT JOIN que crea TypeORM.
           await manager.query(
             'SELECT id_mesa FROM mesa WHERE id_mesa = $1 FOR UPDATE',
-            [dto.idMesa],
+            [datos.idMesa],
           );
-          await liberarEstadosMesaVencidos(mesasRepo, dto.idMesa);
+          await liberarEstadosMesaVencidos(mesasRepo, datos.idMesa);
           const mesa = await mesasRepo.findOne({
-            where: { id: dto.idMesa },
+            where: { id: datos.idMesa },
             relations: { restaurante: true },
           });
           if (!mesa) throw new NotFoundException('Mesa no encontrada');
+          if (
+            idRestaurante !== undefined &&
+            mesa.restaurante.id !== idRestaurante
+          ) {
+            throw new ForbiddenException(
+              'La mesa no pertenece al restaurante indicado',
+            );
+          }
           this.validarCapacidadYEstadoMesa(
             {
               ...mesa,
               estado: estadoMesaEnHorario(
                 mesa,
-                dto.fecha,
-                dto.hora,
+                datos.fecha,
+                datos.hora,
                 DURACION_ESTADO_MESA_MINUTOS,
               ),
             },
-            dto.numeroPersonas,
+            datos.numeroPersonas,
           );
           if (
             (
               await bloqueosManualesEnHorario(
-                [dto.idMesa],
-                dto.fecha,
-                dto.hora,
+                [datos.idMesa],
+                datos.fecha,
+                datos.hora,
                 DURACION_ESTADO_MESA_MINUTOS,
                 (sql, params) => manager.query(sql, params),
               )
@@ -91,23 +160,26 @@ export class ReservasService {
             );
           }
 
-          const usuario = await usuariosRepo.findOne({
-            where: { id: dto.idUsuario },
-          });
-          if (!usuario) throw new NotFoundException('Usuario no encontrado');
+          const usuario =
+            datos.idUsuario === null
+              ? null
+              : await usuariosRepo.findOne({ where: { id: datos.idUsuario } });
+          if (datos.idUsuario !== null && !usuario) {
+            throw new NotFoundException('Usuario no encontrado');
+          }
 
           const duracionMinutos = DURACION_ESTADO_MESA_MINUTOS;
           await this.validarHorarioRestaurante(
             mesa.restaurante.id,
-            dto.fecha,
-            dto.hora,
+            datos.fecha,
+            datos.hora,
             duracionMinutos,
           );
           if (
             await this.haySolapamiento(
-              dto.idMesa,
-              dto.fecha,
-              dto.hora,
+              datos.idMesa,
+              datos.fecha,
+              datos.hora,
               duracionMinutos,
               undefined,
               reservasRepo,
@@ -119,7 +191,13 @@ export class ReservasService {
           }
 
           const reserva = reservasRepo.create({
-            ...dto,
+            fecha: datos.fecha,
+            hora: datos.hora,
+            numeroPersonas: datos.numeroPersonas,
+            comentarios: datos.comentarios ?? null,
+            origen: datos.origen,
+            nombreContacto: datos.nombreContacto,
+            telefonoContacto: datos.telefonoContacto,
             usuario,
             mesa,
             estado: 'pendiente',
@@ -142,8 +220,8 @@ export class ReservasService {
     // No se expone la entidad completa (usuario, correo u otras relaciones).
     const payload = {
       id: guardada.id,
-      idUsuario: dto.idUsuario,
-      idMesa: dto.idMesa,
+      idUsuario: datos.idUsuario,
+      idMesa: datos.idMesa,
       idRestaurante: mesa.restaurante.id,
       fecha: guardada.fecha,
       hora: guardada.hora,
@@ -151,8 +229,7 @@ export class ReservasService {
       numeroPersonas: guardada.numeroPersonas,
       estado: guardada.estado,
     };
-    // La reserva ya fue confirmada en la base de datos. La notificación en
-    // tiempo real no debe bloquear la respuesta HTTP al comensal.
+    // El evento en tiempo real no debe bloquear la respuesta HTTP.
     void this.reservasGateway.emitNuevaReserva(payload);
 
     return guardada;
@@ -317,6 +394,7 @@ export class ReservasService {
                 duracionMinutos: reserva.duracionMinutos,
                 numeroPersonas: reserva.numeroPersonas,
                 cliente:
+                  reserva.nombreContacto ??
                   `${reserva.usuario?.nombre ?? ''} ${reserva.usuario?.apellido ?? ''}`.trim(),
               }
             : null,
@@ -500,6 +578,7 @@ export class ReservasService {
           changed = estadoAnterior !== reservaGuardada.estado;
           const aviso =
             changed &&
+            reservaGuardada.usuario &&
             (reservaGuardada.estado === 'confirmada' ||
               reservaGuardada.estado === 'rechazada')
               ? await this.notificaciones.crearPorCambioDeReserva(
@@ -527,16 +606,45 @@ export class ReservasService {
         saved.id,
         saved.estado,
         saved.mesa.restaurante.id,
-        saved.usuario.id,
+        saved.usuario?.id ?? null,
       );
     return saved;
   }
 
-  // Elimina una reserva.
+  // Cancela una reserva desde el restaurante y comunica el cambio.
   async eliminar(id: number): Promise<void> {
-    const reserva = await this.buscarPorId(id);
-    reserva.estado = 'cancelada';
-    await this.reservasRepo.save(reserva);
+    const cancelada = await this.reservasRepo.manager.transaction(
+      async (manager) => {
+        await manager.query(
+          'SELECT id_reserva FROM reservas WHERE id_reserva = $1 FOR UPDATE',
+          [id],
+        );
+        const reserva = await manager.findOne(Reserva, {
+          where: { id },
+          relations: { usuario: true, mesa: { restaurante: true } },
+        });
+        if (!reserva) throw new NotFoundException(`Reserva #${id} no encontrada`);
+        if (reserva.estado === 'cancelada') return null;
+        if (!['pendiente', 'confirmada'].includes(reserva.estado)) {
+          throw new BadRequestException('Esta reserva ya no se puede cancelar');
+        }
+        reserva.estado = 'cancelada';
+        await manager.save(Reserva, reserva);
+        return {
+          id: reserva.id,
+          idUsuario: reserva.usuario?.id ?? null,
+          idRestaurante: reserva.mesa.restaurante.id,
+        };
+      },
+    );
+    if (cancelada) {
+      await this.reservasGateway.emitActualizacionReserva(
+        cancelada.id,
+        'cancelada',
+        cancelada.idRestaurante,
+        cancelada.idUsuario,
+      );
+    }
   }
 
   // Cancela una reserva solicitada por su usuario.
@@ -554,7 +662,7 @@ export class ReservasService {
           where: { id },
           relations: { usuario: true, mesa: { restaurante: true } },
         });
-        if (!actual || actual.usuario.id !== idUsuario) {
+        if (!actual || actual.usuario?.id !== idUsuario) {
           throw new NotFoundException('Reserva no encontrada');
         }
         if (!['pendiente', 'confirmada'].includes(actual.estado)) {

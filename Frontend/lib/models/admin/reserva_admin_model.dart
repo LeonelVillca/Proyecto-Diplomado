@@ -4,6 +4,9 @@ class ReservaAdminModel {
   final int id;
   final String estado;
   final int idUsuario;
+  final String origen;
+  final String nombreComensal;
+  final String? telefonoComensal;
   final int idMesa;
   final int idRestaurante;
   final String restauranteNombre;
@@ -19,6 +22,9 @@ class ReservaAdminModel {
     required this.id,
     required this.estado,
     required this.idUsuario,
+    required this.origen,
+    required this.nombreComensal,
+    this.telefonoComensal,
     required this.idMesa,
     required this.idRestaurante,
     required this.restauranteNombre,
@@ -33,6 +39,15 @@ class ReservaAdminModel {
 
   factory ReservaAdminModel.fromJson(Map<String, dynamic> json) {
     final restaurante = json['mesa']?['restaurante'];
+    final usuario = json['usuario'];
+    final nombreRegistrado = (json['nombreContacto'] as String?)?.trim();
+    final nombreUsuario = [
+      usuario?['nombre'],
+      usuario?['apellido'],
+    ].whereType<String>().where((parte) => parte.trim().isNotEmpty).join(' ');
+    final telefono = (json['telefonoContacto'] ?? usuario?['telefono'])
+        ?.toString()
+        .trim();
 
     String? restauranteImageUrl(dynamic value) {
       final path = value?.toString().trim();
@@ -57,6 +72,13 @@ class ReservaAdminModel {
       id: json['id'],
       estado: json['estado'] ?? 'pendiente',
       idUsuario: json['usuario']?['id'] ?? 0,
+      origen: json['origen'] ?? 'app',
+      nombreComensal: nombreRegistrado?.isNotEmpty == true
+          ? nombreRegistrado!
+          : nombreUsuario.isNotEmpty
+          ? nombreUsuario
+          : 'Comensal',
+      telefonoComensal: telefono?.isNotEmpty == true ? telefono : null,
       idMesa: json['mesa']?['id'] ?? 0,
       idRestaurante: json['mesa']?['restaurante']?['id'] ?? 0,
       restauranteNombre:

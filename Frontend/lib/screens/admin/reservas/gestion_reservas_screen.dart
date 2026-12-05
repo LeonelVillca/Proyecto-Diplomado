@@ -6,6 +6,7 @@ import 'package:socket_io_client/socket_io_client.dart' as io;
 import 'package:frontend/core/utils/network/api_endpoints.dart';
 import 'package:frontend/controllers/movil/auth_controller.dart';
 import 'package:frontend/models/admin/reserva_admin_model.dart';
+import 'package:frontend/screens/admin/reservas/modal_reservas_screen.dart';
 import 'package:frontend/widgets/admin/admin_notification_modal.dart';
 import 'package:frontend/core/admin/theme_admin.dart';
 import 'package:frontend/widgets/admin/admin_ui.dart';
@@ -54,17 +55,20 @@ class _GestionReservasScreenState extends State<GestionReservasScreen> {
     if (token == _socketToken && _socket != null) return;
     _socket?.dispose();
     _socketToken = token;
-    if (token == null) { _socket = null; return; }
+    if (token == null) {
+      _socket = null;
+      return;
+    }
     _socket = io.io(ApiEndpoints.baseUrl, <String, dynamic>{
       'transports': ['websocket'],
       'autoConnect': false,
       'forceNew': true,
       'auth': {'token': token},
-      'extraHeaders': {'Authorization': 'Bearer $token'}
+      'extraHeaders': {'Authorization': 'Bearer $token'},
     });
 
     _socket!.connect();
-    
+
     _socket!.onConnect((_) {
       debugPrint('Websocket conectado para reservas');
     });
@@ -72,16 +76,18 @@ class _GestionReservasScreenState extends State<GestionReservasScreen> {
     _socket!.on('nueva_reserva', (data) {
       if (data['idRestaurante'] == _idRestaurante) {
         if (mounted) {
-          AdminNotificationModal.success(context, '¡Nueva reserva entrante!');
+          if (data['idUsuario'] != null) {
+            AdminNotificationModal.success(context, '¡Nueva reserva entrante!');
+          }
           _cargarDatos();
         }
       }
     });
 
     _socket!.on('reserva_actualizada', (data) {
-       if (data['idRestaurante'] == _idRestaurante) {
-         if (mounted) _cargarDatos();
-       }
+      if (data['idRestaurante'] == _idRestaurante) {
+        if (mounted) _cargarDatos();
+      }
     });
   }
 
@@ -93,25 +99,41 @@ class _GestionReservasScreenState extends State<GestionReservasScreen> {
       final token = AuthScope.of(context).token;
 
       // Obtener restaurante
-      final urlRest = Uri.parse('${ApiEndpoints.baseUrl}/api/v1/restaurante/mis-restaurantes');
-      final resRest = await http.get(urlRest, headers: {'Authorization': 'Bearer $token'});
+      final urlRest = Uri.parse(
+        '${ApiEndpoints.baseUrl}/api/v1/restaurante/mis-restaurantes',
+      );
+      final resRest = await http.get(
+        urlRest,
+        headers: {'Authorization': 'Bearer $token'},
+      );
 
       if (resRest.statusCode == 200) {
-        final List<dynamic> dataRest = jsonDecode(utf8.decode(resRest.bodyBytes));
+        final List<dynamic> dataRest = jsonDecode(
+          utf8.decode(resRest.bodyBytes),
+        );
         if (dataRest.isNotEmpty) {
           _idRestaurante = dataRest.first['id'];
-          
+
           if (_socket == null) {
             _conectarSocket();
           }
 
           // Obtener reservas
-          final urlReservas = Uri.parse('${ApiEndpoints.baseUrl}/api/v1/reservas/restaurante/$_idRestaurante');
-          final resReservas = await http.get(urlReservas, headers: {'Authorization': 'Bearer $token'});
+          final urlReservas = Uri.parse(
+            '${ApiEndpoints.baseUrl}/api/v1/reservas/restaurante/$_idRestaurante',
+          );
+          final resReservas = await http.get(
+            urlReservas,
+            headers: {'Authorization': 'Bearer $token'},
+          );
 
           if (resReservas.statusCode == 200) {
-            final List<dynamic> dataReservas = jsonDecode(utf8.decode(resReservas.bodyBytes));
-            _reservas = dataReservas.map((e) => ReservaAdminModel.fromJson(e)).toList();
+            final List<dynamic> dataReservas = jsonDecode(
+              utf8.decode(resReservas.bodyBytes),
+            );
+            _reservas = dataReservas
+                .map((e) => ReservaAdminModel.fromJson(e))
+                .toList();
             _reservas.sort((a, b) => b.fechaHora.compareTo(a.fechaHora));
           }
         }
@@ -123,14 +145,20 @@ class _GestionReservasScreenState extends State<GestionReservasScreen> {
     }
   }
 
-  Future<void> _cambiarEstadoReserva(ReservaAdminModel reserva, String nuevoEstado) async {
+  Future<void> _cambiarEstadoReserva(
+    ReservaAdminModel reserva,
+    String nuevoEstado,
+  ) async {
     if (_isLoading) return;
     setState(() => _isLoading = true);
     try {
       final token = AuthScope.of(context).token;
       final res = await http.patch(
         Uri.parse('${ApiEndpoints.baseUrl}/api/v1/reservas/${reserva.id}'),
-        headers: {'Authorization': 'Bearer $token', 'Content-Type': 'application/json'},
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
         body: jsonEncode({'estado': nuevoEstado}),
       );
       if (res.statusCode == 200) {
@@ -140,6 +168,85 @@ class _GestionReservasScreenState extends State<GestionReservasScreen> {
       if (mounted) setState(() => _isLoading = false);
     }
   }
+
+  Future<void> _abrirNuevaReserva() async {
+    final idRestaurante = _idRestaurante;
+    final token = AuthScope.of(context, listen: false).token;
+    if (idRestaurante == null || token == null) {
+      ReservaToast.mostrar(
+        context,
+        'No se pudo identificar el restaurante o la sesión.',
+        error: true,
+      );
+      return;
+    }
+    final creada = await mostrarModalNuevaReserva(
+      context,
+      idRestaurante: idRestaurante,
+      token: token,
+    );
+    if (!mounted || creada == null) return;
+    setState(() {
+      _historial = _dia(creada.fecha).isBefore(_dia(DateTime.now()));
+      _filtroEstado = 'todas';
+      _pagina = 1;
+    });
+    await _cargarDatos();
+    if (!mounted) return;
+    const dias = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
+    const meses = [
+      'ene',
+      'feb',
+      'mar',
+      'abr',
+      'may',
+      'jun',
+      'jul',
+      'ago',
+      'sep',
+      'oct',
+      'nov',
+      'dic',
+    ];
+    final fecha = creada.fecha;
+    ReservaToast.mostrar(
+      context,
+      '¡Reserva de “${creada.nombre}” registrada para el '
+      '${dias[fecha.weekday - 1]}, ${fecha.day} '
+      '${meses[fecha.month - 1]} ${fecha.year} a las ${creada.hora}!',
+    );
+  }
+
+  Widget _botonNuevaReserva() => DecoratedBox(
+    decoration: const BoxDecoration(
+      borderRadius: AdminTheme.pillRadius,
+      boxShadow: [
+        BoxShadow(
+          color: Color(0x47BE4B24),
+          blurRadius: 16,
+          offset: Offset(0, 6),
+        ),
+      ],
+    ),
+    child: FilledButton.icon(
+      onPressed: _idRestaurante == null ? null : _abrirNuevaReserva,
+      style: FilledButton.styleFrom(
+        backgroundColor: AdminTheme.primaryColor,
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
+        shape: const StadiumBorder(),
+      ),
+      icon: const Icon(LucideIcons.plus, size: 16),
+      label: const Text(
+        'Nueva reserva',
+        style: TextStyle(
+          fontFamily: 'InstrumentSans',
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    ),
+  );
 
   // Estado exclusivamente visual: no modifica reservas ni consultas.
   DateTime _dia(DateTime fecha) => DateTime(fecha.year, fecha.month, fecha.day);
@@ -181,27 +288,18 @@ class _GestionReservasScreenState extends State<GestionReservasScreen> {
     'cancelada' => 'Cancelada',
     _ => estado,
   };
-  Widget _chip(String texto, IconData icono, Color fondo, Color color) =>
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-        decoration: BoxDecoration(
-          color: fondo,
-          borderRadius: AdminTheme.pillRadius,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icono, size: 13, color: color),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                texto,
-                style: _texto(size: 12, color: color, bold: true),
-              ),
-            ),
-          ],
-        ),
-      );
+  Widget _detalle(
+    IconData icono,
+    String texto, {
+    Color color = AdminTheme.primaryColor,
+  }) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(icono, size: 15, color: color),
+      const SizedBox(width: 6),
+      Text(texto, style: _texto(size: 12, color: AdminTheme.textMuted)),
+    ],
+  );
   Widget _selector(
     String label,
     IconData icon,
@@ -388,233 +486,211 @@ class _GestionReservasScreenState extends State<GestionReservasScreen> {
       ],
     ],
   );
-  Widget _reserva(
-    ReservaAdminModel reserva,
-    int index,
-    bool last,
-    bool mobile,
-  ) {
-    final dot = switch (reserva.estado) {
-      'confirmada' => const Color(0xFF5FA97F),
-      'pendiente' => AdminTheme.gold,
-      'finalizada' => AdminTheme.accentColor,
-      _ => const Color(0xFFD8CDBC),
+  Widget _reserva(ReservaAdminModel reserva, int index, bool mobile) {
+    final nombre = reserva.nombreComensal;
+    final iniciales = nombre
+        .split(RegExp(r'\s+'))
+        .where((parte) => parte.isNotEmpty)
+        .take(2)
+        .map((parte) => parte[0].toUpperCase())
+        .join();
+    final esHoy = _dia(reserva.fechaHora) == _dia(DateTime.now());
+    final fecha = reserva.fechaHora;
+    final numeroMesa = reserva.numeroMesa;
+    final canal = switch (reserva.origen) {
+      'telefono' => 'Teléfono',
+      'whatsapp' => 'WhatsApp',
+      'presencial' => 'Presencial',
+      _ => 'App',
     };
-    const avatars = [
-      AdminTheme.primaryColor,
-      AdminTheme.accentColor,
-      AdminTheme.gold,
-      Color(0xFF4B4B8F),
-      Color(0xFF2E7D6B),
-    ];
-    final mesa = reserva.numeroMesa;
-    final card = Opacity(
-      opacity: reserva.estado == 'cancelada' || reserva.estado == 'rechazada'
-          ? .72
-          : 1,
-      child: _ReservaHover(
-        radius: 20,
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: avatars[index % avatars.length],
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  child: Text(
-                    'R${reserva.id}',
-                    style: AdminTheme.titleStyle.copyWith(
-                      fontSize: 15,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Reserva #${reserva.id}',
-                        style: _texto(
-                          size: 16,
-                          color: AdminTheme.textDark,
-                          bold: true,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 6,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                LucideIcons.users,
-                                size: 13,
-                                color: AdminTheme.textMuted,
-                              ),
-                              const SizedBox(width: 5),
-                              Text(
-                                '${reserva.cantidadPersonas} ${reserva.cantidadPersonas == 1 ? 'persona' : 'personas'}',
-                                style: _texto(size: 12),
-                              ),
-                            ],
-                          ),
-                          CustomPaint(
-                            foregroundPainter:
-                                mesa == null && reserva.idMesa == 0
-                                ? const _ReservaDashedBorder(
-                                    radius: 999,
-                                    color: Color(0xFFE3C88A),
-                                  )
-                                : null,
-                            child: _chip(
-                              mesa != null
-                                  ? 'Mesa $mesa'
-                                  : reserva.idMesa != 0
-                                  ? 'Mesa · ID ${reserva.idMesa}'
-                                  : 'Sin asignar',
-                              mesa != null || reserva.idMesa != 0
-                                  ? LucideIcons.armchair
-                                  : LucideIcons.circleAlert,
-                              mesa == null && reserva.idMesa == 0
-                                  ? AdminTheme.background
-                                  : AdminTheme.primaryLight,
-                              mesa == null && reserva.idMesa == 0
-                                  ? AdminTheme.warning
-                                  : AdminTheme.primaryDark,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+    final estado = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+      decoration: BoxDecoration(
+        color: _fondo(reserva.estado),
+        borderRadius: AdminTheme.pillRadius,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(
+              color: _color(reserva.estado),
+              shape: BoxShape.circle,
             ),
-            if (reserva.requerimientosEspeciales?.trim().isNotEmpty ??
-                false) ...[
-              const SizedBox(height: 10),
-              _chip(
-                reserva.requerimientosEspeciales!,
-                LucideIcons.messageCircle,
-                AdminTheme.primaryLight,
-                AdminTheme.primaryDark,
-              ),
-            ],
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                _chip(
-                  _nombreEstado(reserva.estado),
-                  _icono(reserva.estado),
-                  _fondo(reserva.estado),
-                  _color(reserva.estado),
-                ),
-                if (!mobile) _acciones(reserva),
-              ],
-            ),
-            if (mobile && reserva.estado == 'pendiente') ...[
-              const SizedBox(height: 12),
-              _acciones(reserva),
-            ],
-          ],
-        ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            _nombreEstado(reserva.estado),
+            style: _texto(size: 11, color: _color(reserva.estado), bold: true),
+          ),
+        ],
       ),
     );
-    return TweenAnimationBuilder<double>(
-      key: ValueKey('${reserva.id}-$_pagina-$_historial-$_filtroEstado'),
-      tween: Tween(begin: 0, end: 1),
-      duration: Duration(milliseconds: 500 + index * 60),
-      curve: Interval(index * 60 / (500 + index * 60), 1, curve: Curves.ease),
-      builder: (_, value, child) => Opacity(
-        opacity: value,
-        child: Transform.translate(
-          offset: Offset(16 * (1 - value), 0),
-          child: child,
-        ),
-      ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              width: mobile ? 58 : 76,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 24, right: 10),
+    final card = _ReservaHover(
+      radius: 20,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: AdminTheme.primaryLight,
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  iniciales,
+                  style: _texto(
+                    size: 15,
+                    color: AdminTheme.primaryDark,
+                    bold: true,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      _hora(reserva.fechaHora),
-                      style: AdminTheme.titleStyle.copyWith(
-                        fontSize: mobile ? 16 : 18.4,
-                      ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 3,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          nombre,
+                          style: _texto(
+                            size: 15,
+                            color: AdminTheme.textDark,
+                            bold: true,
+                          ),
+                        ),
+                        Text('#${reserva.id}', style: _texto(size: 11)),
+                      ],
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      reserva.estado == 'pendiente'
-                          ? 'POR\nCONFIRMAR'
-                          : 'LLEGADA',
-                      textAlign: TextAlign.right,
-                      style: _texto(size: 10, bold: true),
+                    const SizedBox(height: 5),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        if (reserva.telefonoComensal != null)
+                          _detalle(
+                            LucideIcons.phone,
+                            reserva.telefonoComensal!,
+                            color: AdminTheme.textMuted,
+                          ),
+                        Text('· $canal', style: _texto(size: 12)),
+                      ],
                     ),
                   ],
                 ),
               ),
-            ),
-            SizedBox(
-              width: mobile ? 20 : 24,
-              child: Column(
-                children: [
-                  const SizedBox(height: 27),
-                  Container(
-                    width: 13,
-                    height: 13,
-                    decoration: BoxDecoration(
-                      color: dot,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AdminTheme.background,
-                        width: 3,
-                      ),
-                      boxShadow: [BoxShadow(color: dot, spreadRadius: 2)],
+              if (!mobile) estado,
+            ],
+          ),
+          if (mobile) ...[const SizedBox(height: 10), estado],
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 16,
+            runSpacing: 9,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _detalle(
+                LucideIcons.calendarDays,
+                '${fecha.day.toString().padLeft(2, '0')}/'
+                '${fecha.month.toString().padLeft(2, '0')}/${fecha.year}',
+              ),
+              if (esHoy)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AdminTheme.primaryLight,
+                    borderRadius: AdminTheme.pillRadius,
+                  ),
+                  child: Text(
+                    'HOY',
+                    style: _texto(
+                      size: 10,
+                      color: AdminTheme.primaryDark,
+                      bold: true,
                     ),
                   ),
+                ),
+              _detalle(LucideIcons.clock, _hora(fecha)),
+              _detalle(
+                LucideIcons.users,
+                '${reserva.cantidadPersonas} '
+                '${reserva.cantidadPersonas == 1 ? 'persona' : 'personas'}',
+              ),
+              _detalle(
+                LucideIcons.armchair,
+                numeroMesa != null
+                    ? 'Mesa $numeroMesa'
+                    : 'Mesa ${reserva.idMesa}',
+              ),
+            ],
+          ),
+          if (reserva.requerimientosEspeciales?.trim().isNotEmpty ?? false) ...[
+            const SizedBox(height: 13),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(
+                color: AdminTheme.background,
+                border: Border.all(color: AdminTheme.border),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    LucideIcons.messageSquare,
+                    size: 14,
+                    color: AdminTheme.textMuted,
+                  ),
+                  const SizedBox(width: 8),
                   Expanded(
-                    child: Center(
-                      child: Container(
-                        width: 2,
-                        color: last ? Colors.transparent : AdminTheme.border,
-                      ),
+                    child: Text(
+                      reserva.requerimientosEspeciales!,
+                      style: _texto(
+                        size: 12,
+                      ).copyWith(fontStyle: FontStyle.italic),
                     ),
                   ),
                 ],
               ),
             ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(6, 7, 0, 7),
-                child: card,
-              ),
-            ),
           ],
+          if (reserva.estado == 'pendiente') ...[
+            const SizedBox(height: 13),
+            _acciones(reserva),
+          ],
+        ],
+      ),
+    );
+    return TweenAnimationBuilder<double>(
+      key: ValueKey('${reserva.id}-$_pagina-$_historial-$_filtroEstado'),
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 360 + index * 55),
+      curve: Curves.easeOutCubic,
+      builder: (_, value, child) => Opacity(
+        opacity: value,
+        child: Transform.translate(
+          offset: Offset(0, 12 * (1 - value)),
+          child: child,
         ),
       ),
+      child: Padding(padding: const EdgeInsets.only(bottom: 12), child: card),
     );
   }
 
@@ -729,10 +805,21 @@ class _GestionReservasScreenState extends State<GestionReservasScreen> {
     for (final reserva in actuales) {
       groups.putIfAbsent(_dia(reserva.fechaHora), () => []).add(reserva);
     }
-    final pendientes = _reservas.where((r) => r.estado == 'pendiente').length;
+    final pendientes = _reservas
+        .where(
+          (r) => !_dia(r.fechaHora).isBefore(today) && r.estado == 'pendiente',
+        )
+        .length;
     final hoy = _reservas
         .where((r) => _dia(r.fechaHora) == today && r.estado == 'confirmada')
         .toList();
+    final personasHoy = _reservas
+        .where(
+          (r) =>
+              _dia(r.fechaHora) == today &&
+              (r.estado == 'pendiente' || r.estado == 'confirmada'),
+        )
+        .fold<int>(0, (sum, r) => sum + r.cantidadPersonas);
     final llegadas = hoy.where((r) => !r.fechaHora.isBefore(now)).toList()
       ..sort((a, b) => a.fechaHora.compareTo(b.fechaHora));
     final siguiente = llegadas.isEmpty ? null : llegadas.first;
@@ -747,7 +834,11 @@ class _GestionReservasScreenState extends State<GestionReservasScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final mobile = constraints.maxWidth <= 640;
-        final columns = constraints.maxWidth <= 1080 ? 2 : 4;
+        final columns = mobile
+            ? 1
+            : constraints.maxWidth <= 1080
+            ? 2
+            : 4;
         return ColoredBox(
           color: AdminTheme.background,
           child: SingleChildScrollView(
@@ -764,12 +855,13 @@ class _GestionReservasScreenState extends State<GestionReservasScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const AdminPageHeader(
+                    AdminPageHeader(
                       kicker: 'SERVICIO',
                       titleBefore: 'Gestión de ',
                       titleEmphasis: 'Reservas.',
                       description:
                           'Todas las reservas de tu restaurante, separadas entre próximas y pasadas.',
+                      actions: [_botonNuevaReserva()],
                     ),
                     const SizedBox(height: 22),
                     LayoutBuilder(
@@ -813,10 +905,7 @@ class _GestionReservasScreenState extends State<GestionReservasScreen> {
                                 LucideIcons.users,
                                 AdminTheme.accentColor,
                                 AdminTheme.accentSoft,
-                                count: hoy.fold<int>(
-                                  0,
-                                  (sum, r) => sum + r.cantidadPersonas,
-                                ),
+                                count: personasHoy,
                               ),
                             ),
                             if (siguiente != null)
@@ -926,6 +1015,8 @@ class _GestionReservasScreenState extends State<GestionReservasScreen> {
                                 style: _texto(),
                                 textAlign: TextAlign.center,
                               ),
+                              const SizedBox(height: 20),
+                              _botonNuevaReserva(),
                             ],
                           ),
                         ),
@@ -937,7 +1028,6 @@ class _GestionReservasScreenState extends State<GestionReservasScreen> {
                           _reserva(
                             entry.value[i],
                             actuales.indexOf(entry.value[i]),
-                            i == entry.value.length - 1,
                             mobile,
                           ),
                       ],

@@ -11,7 +11,7 @@ import { ReservasGateway } from './reservas.gateway';
 
 type ReservaFinalizada = {
   id: number;
-  idUsuario: number;
+  idUsuario: number | null;
   idRestaurante: number;
 };
 

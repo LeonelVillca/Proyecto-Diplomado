@@ -104,6 +104,9 @@ export class NotificacionesService {
     manager: EntityManager,
     reserva: Reserva,
   ): Promise<Notificacion> {
+    if (!reserva.usuario) {
+      throw new Error('Una reserva externa no tiene usuario para notificar');
+    }
     const confirmada = reserva.estado === 'confirmada';
     const restaurante = reserva.mesa.restaurante.nombre;
     return manager.save(

@@ -38,4 +38,24 @@ describe('Finalización automática de reservas', () => {
     await expect(service.finalizarVencidas()).resolves.toBe(0);
     expect(gateway.emitActualizacionReserva).not.toHaveBeenCalled();
   });
+
+  it('finaliza una reserva externa sin identificador de usuario', async () => {
+    const gateway = { emitActualizacionReserva: jest.fn() };
+    const service = new ReservasFinalizacionService(
+      {
+        query: jest.fn().mockResolvedValue([
+          [{ id: 12, idUsuario: null, idRestaurante: 7 }],
+          1,
+        ]),
+      } as any,
+      gateway as any,
+    );
+    await expect(service.finalizarVencidas()).resolves.toBe(1);
+    expect(gateway.emitActualizacionReserva).toHaveBeenCalledWith(
+      12,
+      'finalizada',
+      7,
+      null,
+    );
+  });
 });

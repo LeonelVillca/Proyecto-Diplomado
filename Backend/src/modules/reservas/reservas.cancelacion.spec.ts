@@ -82,4 +82,12 @@ describe('Cancelación de reservas por el cliente', () => {
     );
     expect(manager.save).not.toHaveBeenCalled();
   });
+
+  it('no atribuye al cliente una reserva externa sin cuenta', async () => {
+    reserva.usuario = null;
+    await expect(service.cancelarPorUsuario(9, 26)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(manager.save).not.toHaveBeenCalled();
+  });
 });

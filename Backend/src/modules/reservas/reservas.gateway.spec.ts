@@ -38,6 +38,17 @@ describe('Privacidad de WebSocket de reservas', () => {
     expect(sockets[5].emit).not.toHaveBeenCalled();
     expect(sockets[4].disconnect).toHaveBeenCalledWith(true);
   });
+  it('envía una reserva externa solo a administradores autorizados', async () => {
+    const { gateway, sockets } = setup();
+    const event = { id: 12, idUsuario: null, idRestaurante: 8, estado: 'confirmada' };
+    await gateway.emitNuevaReserva(event);
+    for (const index of [1, 3]) {
+      expect(sockets[index].emit).toHaveBeenCalledWith('nueva_reserva', event);
+    }
+    for (const index of [0, 2, 4, 5]) {
+      expect(sockets[index].emit).not.toHaveBeenCalled();
+    }
+  });
   it('rechaza el handshake sin credencial antes de conectarlo', async () => {
     const { gateway } = setup();
     let middleware: any;

@@ -184,6 +184,23 @@ describe('RF-12: cambios de estado administrativos', () => {
     expect(ctx.almacenada.comentarios).toBe('Comentario actualizado');
     expect(ctx.gateway.emitActualizacionReserva).not.toHaveBeenCalled();
   });
+
+  it('actualiza una reserva externa sin crear notificaciones para la app', async () => {
+    const ctx = preparar();
+    (ctx.almacenada as any).usuario = null;
+    (ctx.copiaTrabajo as any).usuario = null;
+    await expect(
+      ctx.service.actualizar(9, { estado: 'confirmada' }),
+    ).resolves.toMatchObject({ id: 9, estado: 'confirmada', usuario: null });
+    expect(ctx.notificaciones.crearPorCambioDeReserva).not.toHaveBeenCalled();
+    expect(ctx.notificaciones.enviarPush).not.toHaveBeenCalled();
+    expect(ctx.gateway.emitActualizacionReserva).toHaveBeenCalledWith(
+      9,
+      'confirmada',
+      3,
+      null,
+    );
+  });
 });
 
 describe('RF-12: PATCH protegido con repositorios ficticios', () => {

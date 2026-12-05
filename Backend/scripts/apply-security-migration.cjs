@@ -40,8 +40,10 @@ async function main() {
   try {
     await client.connect();
     await client.query("SET lock_timeout = '5s'");
-    const files = process.argv.includes('--mesa-bloqueos-horarios')
-      ? ['20261001-mesa-bloqueos-horarios.sql']
+    const files = process.argv.includes('--reservas-canales')
+      ? ['20261204-reservas-canales.sql']
+      : process.argv.includes('--mesa-bloqueos-horarios')
+        ? ['20261001-mesa-bloqueos-horarios.sql']
       : process.argv.includes('--reserva-horario')
         ? ['20260929-reserva-horario.sql']
       : process.argv.includes('--mesa-estado-temporal')
