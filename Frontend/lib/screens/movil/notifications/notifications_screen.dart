@@ -121,6 +121,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           Icon(
                             approved
                                 ? Icons.check_circle_outline
+                                : notice.type == 'reserva_inasistencia'
+                                ? Icons.person_off_outlined
+                                : notice.type == 'reserva_sin_confirmar'
+                                ? Icons.timer_off_outlined
                                 : Icons.cancel_outlined,
                             color: approved
                                 ? ConsumerColors.success

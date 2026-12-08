@@ -15,6 +15,7 @@ import {
 import { ReservasService } from './reservas.service';
 import { CrearReservaDto } from './dto/crear-reserva.dto';
 import { CrearReservaExternaDto } from './dto/crear-reserva-externa.dto';
+import { CancelarReservaDto } from './dto/cancelar-reserva.dto';
 import { ActualizarReservaDto } from './dto/actualizar-reserva.dto';
 import { ConsultarDisponibilidadDto } from './dto/consultar-disponibilidad.dto';
 import { ConsultarOcupacionDto } from './dto/consultar-ocupacion.dto';
@@ -121,7 +122,8 @@ export class ReservasController {
         acceso,
         reserva.mesa.restaurante.id,
       )
-    ) return reserva;
+    )
+      return reserva;
     throw new ForbiddenException('No tienes permisos para ver esta reserva');
   }
 
@@ -132,8 +134,25 @@ export class ReservasController {
   actualizar(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ActualizarReservaDto,
+    @Req() req: { user: { id: number } },
   ) {
-    return this.reservasService.actualizar(id, dto);
+    return this.reservasService.actualizar(id, dto, req.user.id);
+  }
+
+  // Registra la llegada del cliente a una reserva confirmada.
+  @Roles('admin_restaurante', 'admin_sistema')
+  @CheckOwnership('reserva')
+  @Patch(':id/llegada')
+  registrarLlegada(@Param('id', ParseIntPipe) id: number) {
+    return this.reservasService.registrarLlegada(id);
+  }
+
+  // Registra que el cliente no llegó dentro de la tolerancia de 15 minutos.
+  @Roles('admin_restaurante', 'admin_sistema')
+  @CheckOwnership('reserva')
+  @Patch(':id/inasistencia')
+  marcarInasistencia(@Param('id', ParseIntPipe) id: number, @Req() req: { user: { id: number } }) {
+    return this.reservasService.marcarInasistencia(id, req.user.id);
   }
 
   // Cancela una reserva solicitada por su usuario.
@@ -141,15 +160,20 @@ export class ReservasController {
   cancelarPorUsuario(
     @Param('id', ParseIntPipe) id: number,
     @Req() req: { user: { id: number } },
+    @Body() dto: CancelarReservaDto,
   ) {
-    return this.reservasService.cancelarPorUsuario(id, req.user.id);
+    return this.reservasService.cancelarPorUsuario(
+      id,
+      req.user.id,
+      dto.motivoCancelacion,
+    );
   }
 
   // Elimina una reserva.
   @Roles('admin_restaurante', 'admin_sistema')
   @CheckOwnership('reserva')
   @Delete(':id')
-  eliminar(@Param('id', ParseIntPipe) id: number) {
-    return this.reservasService.eliminar(id);
+  eliminar(@Param('id', ParseIntPipe) id: number, @Req() req: { user: { id: number } }) {
+    return this.reservasService.eliminar(id, req.user.id);
   }
 }

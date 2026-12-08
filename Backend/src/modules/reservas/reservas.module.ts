@@ -11,6 +11,7 @@ import { HorarioAtencion } from '../horario-atencion/horario-atencion.entity';
 import { ExcepcionHorario } from '../horario-atencion/excepcion-horario.entity';
 import { NotificacionesModule } from '../notificaciones/notificaciones.module';
 import { ReservasFinalizacionService } from './reservas-finalizacion.service';
+import { ReservasVencimientoService } from './reservas-vencimiento.service';
 
 @Module({
   imports: [
@@ -25,7 +26,12 @@ import { ReservasFinalizacionService } from './reservas-finalizacion.service';
     ]),
   ],
   controllers: [ReservasController],
-  providers: [ReservasService, ReservasGateway, ReservasFinalizacionService],
+  providers: [
+    ReservasService,
+    ReservasGateway,
+    ReservasFinalizacionService,
+    ReservasVencimientoService,
+  ],
   exports: [ReservasService, ReservasFinalizacionService],
 })
 export class ReservasModule {}

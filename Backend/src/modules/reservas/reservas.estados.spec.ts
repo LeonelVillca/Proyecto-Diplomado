@@ -16,6 +16,10 @@ import { UsuarioRestauranteAccesoService } from '../usuario-restaurante/usuario-
 import { ESTADO_RESERVA } from './dto/actualizar-reserva.dto';
 import { ReservasController } from './reservas.controller';
 import { ReservasService } from './reservas.service';
+beforeEach(() =>
+  jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-20T18:00:00Z')),
+);
+afterEach(() => jest.restoreAllMocks());
 
 function preparar(estado = 'pendiente') {
   const almacenada = {
@@ -91,6 +95,15 @@ function preparar(estado = 'pendiente') {
 // RF-12: confirmar/rechazar pendientes son las acciones actuales del panel.
 // RF-06 y la finalización automática mantienen sus flujos independientes.
 describe('RF-12: cambios de estado administrativos', () => {
+  it('impide confirmar exactamente 30 minutos antes aunque el proceso periódico aún no haya corrido', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-20T19:30:00Z'));
+    const ctx = preparar();
+    await expect(
+      ctx.service.actualizar(9, { estado: 'confirmada' }),
+    ).rejects.toThrow('El plazo de confirmación terminó');
+    expect(ctx.manager.save).not.toHaveBeenCalled();
+    expect(ctx.notificaciones.crearPorCambioDeReserva).not.toHaveBeenCalled();
+  });
   it.each(['confirmada', 'rechazada'])(
     'permite pendiente -> %s y comunica el cambio',
     async (estado) => {

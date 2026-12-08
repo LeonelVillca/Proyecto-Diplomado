@@ -64,6 +64,7 @@ List<ReservationDay> reservationDays({
   required List<HoursException> exceptions,
   int horizonDays = 14,
   int durationMinutes = 60,
+  int minimumNoticeMinutes = 0,
 }) {
   final special = {
     for (final exception in exceptions) exception.date: exception,
@@ -99,7 +100,11 @@ List<ReservationDay> reservationDays({
         minute += 30
       ) {
         final startTime = date.add(Duration(minutes: minute));
-        if (startTime.isAfter(now)) slots.add(_timeLabel(minute));
+        if (startTime.isAfter(
+          now.add(Duration(minutes: minimumNoticeMinutes)),
+        )) {
+          slots.add(_timeLabel(minute));
+        }
       }
     }
     if (slots.isNotEmpty) {

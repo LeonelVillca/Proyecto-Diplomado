@@ -63,8 +63,8 @@ export class ReservasFinalizacionService
   }
 
   private async actualizarVencidas(): Promise<number> {
-    // La actualización condicional evita finalizar reservas canceladas o
-    // rechazadas y permite ejecutar el proceso en varias instancias.
+    // Solo finaliza reservas confirmadas con llegada registrada al concluir
+    // su duración; la condición también evita cambios duplicados entre instancias.
     // TypeORM devuelve [filas, cantidad] para UPDATE ... RETURNING en PostgreSQL.
     const resultado: unknown = await this.reservasRepo.query(`
       UPDATE reservas AS r
@@ -73,6 +73,7 @@ export class ReservasFinalizacionService
       WHERE r.id_mesa = m.id_mesa
         AND m.id_restaurante = restaurante.id_restaurante
         AND r.estado = 'confirmada'
+        AND r.fecha_llegada IS NOT NULL
         AND (
           ((r.fecha + r.hora) AT TIME ZONE
             COALESCE(NULLIF(restaurante.zona_horaria, ''), 'America/La_Paz'))

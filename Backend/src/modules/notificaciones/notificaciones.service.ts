@@ -123,6 +123,30 @@ export class NotificacionesService {
     );
   }
 
+  // Crea el aviso cuando el restaurante registra que el cliente no asistió.
+  async crearPorInasistencia(
+    manager: EntityManager,
+    reserva: Reserva,
+  ): Promise<Notificacion> {
+    if (!reserva.usuario) {
+      throw new Error('Una reserva externa no tiene usuario para notificar');
+    }
+    const restaurante = reserva.mesa.restaurante.nombre;
+    return manager.save(
+      manager.create(Notificacion, {
+        usuario: reserva.usuario,
+        reserva,
+        tipo: 'reserva_inasistencia',
+        titulo: 'Inasistencia registrada',
+        mensaje:
+          `El restaurante registró que no asististe a tu reserva en ${restaurante} ` +
+          `para el ${reserva.fecha} a las ${reserva.hora}. ` +
+          'Si hubo un error, comunícate con el restaurante.',
+        leidaAt: null,
+      }),
+    );
+  }
+
   // Envía una notificación al dispositivo.
   async enviarPush(notificacion: Notificacion): Promise<void> {
     if (!this.firebaseApp) return;

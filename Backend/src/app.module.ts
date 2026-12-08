@@ -39,6 +39,7 @@ import { MailModule } from './modules/mail/mail.module';
 import { NotificacionesModule } from './modules/notificaciones/notificaciones.module';
 import { UsuarioRestauranteModule } from './modules/usuario-restaurante/usuario-restaurante.module';
 import { StorageModule } from './core/storage/storage.module';
+import { ReportesModule } from './modules/reportes/reportes.module';
 
 @Module({
   imports: [
@@ -70,6 +71,7 @@ import { StorageModule } from './core/storage/storage.module';
     CategoriaSoporteModule,
     SoporteModule,
     ReservasModule,
+    ReportesModule,
     NotificacionesModule,
     ResenasModule,
     RespuestaResenaModule,

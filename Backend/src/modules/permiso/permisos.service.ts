@@ -31,6 +31,7 @@ export class PermisosService implements OnModuleInit {
       { nombre: 'Menú Gestión de Menús', codigo: 'menu_menus', descripcion: 'Gestión de platillos y menú' },
       { nombre: 'Menú Reservas', codigo: 'menu_reservas', descripcion: 'Gestión de reservas entrantes' },
       { nombre: 'Menú Reseñas', codigo: 'menu_resenas', descripcion: 'Ver y responder reseñas' },
+      { nombre: 'Menú Reportes', codigo: 'menu_reportes', descripcion: 'Consultar y exportar reportes del restaurante' },
     ];
 
     for (const p of defaultPermisos) {

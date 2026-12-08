@@ -16,6 +16,7 @@ describe('Finalización automática de reservas', () => {
     await expect(service.finalizarVencidas()).resolves.toBe(1);
 
     expect(sql).toContain("r.estado = 'confirmada'");
+    expect(sql).toContain('r.fecha_llegada IS NOT NULL');
     expect(sql).toContain("SET estado = 'finalizada'");
     expect(sql).toContain('r.duracion_minutos');
     expect(sql).toContain('AT TIME ZONE');
@@ -43,10 +44,12 @@ describe('Finalización automática de reservas', () => {
     const gateway = { emitActualizacionReserva: jest.fn() };
     const service = new ReservasFinalizacionService(
       {
-        query: jest.fn().mockResolvedValue([
-          [{ id: 12, idUsuario: null, idRestaurante: 7 }],
-          1,
-        ]),
+        query: jest
+          .fn()
+          .mockResolvedValue([
+            [{ id: 12, idUsuario: null, idRestaurante: 7 }],
+            1,
+          ]),
       } as any,
       gateway as any,
     );

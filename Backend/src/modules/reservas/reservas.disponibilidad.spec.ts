@@ -5,6 +5,10 @@ import { Reserva } from './reserva.entity';
 import { ReservasService } from './reservas.service';
 
 const horario = { horaInicio: '12:00', horaFin: '16:00' };
+beforeEach(() =>
+  jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-09-25T15:00:00Z')),
+);
+afterEach(() => jest.restoreAllMocks());
 const consulta = {
   idRestaurante: 7,
   fecha: '2026-09-25',

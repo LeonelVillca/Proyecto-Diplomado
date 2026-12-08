@@ -84,6 +84,7 @@ extension _ServicioReserva on _ReservationScreenState {
         weekly: weekly,
         exceptions: exceptions,
         durationMinutes: _ReservationScreenState._durationMinutes,
+        minimumNoticeMinutes: 30,
       );
       final capacities = [
         for (final table in tableData)
@@ -126,7 +127,8 @@ extension _ServicioReserva on _ReservationScreenState {
             'fecha': reservationDateKey(date),
             'hora': time,
             'numeroPersonas': guests.toString(),
-            'duracionMinutos': _ReservationScreenState._durationMinutes.toString(),
+            'duracionMinutos': _ReservationScreenState._durationMinutes
+                .toString(),
           },
         );
     final response = await http.get(

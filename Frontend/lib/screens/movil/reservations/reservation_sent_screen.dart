@@ -146,7 +146,7 @@ class ReservationSentScreen extends StatelessWidget {
                       const SizedBox(width: 9),
                       Expanded(
                         child: Text(
-                          'Te avisaremos cuando el restaurante responda. Puedes revisar el estado en Mis reservas.',
+                          'Te avisaremos cuando el restaurante responda. Si no confirma hasta 30 minutos antes de la hora reservada, la solicitud se cancelará automáticamente. Revisa el estado en Mis reservas.',
                           style: Theme.of(
                             context,
                           ).textTheme.bodySmall?.copyWith(height: 1.4),

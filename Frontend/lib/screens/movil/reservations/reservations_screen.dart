@@ -11,6 +11,7 @@ import 'package:frontend/controllers/movil/auth_controller.dart';
 import 'package:frontend/models/admin/reserva_admin_model.dart';
 import 'package:frontend/screens/movil/shell/main_shell.dart';
 import 'package:frontend/widgets/movil/restaurant/inline_error_banner.dart';
+import 'package:frontend/widgets/movil/mis_reservas/comprobante_reserva_modal.dart';
 
 part 'mis_reservas/servicio_mis_reservas.dart';
 part 'mis_reservas/acciones_reserva.dart';

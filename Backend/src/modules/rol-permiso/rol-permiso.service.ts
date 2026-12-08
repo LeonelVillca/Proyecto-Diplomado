@@ -23,7 +23,7 @@ export class RolPermisoService implements OnModuleInit {
     // Definimos qué códigos van a cada rol
     const permisosAdminRestaurante = [
       'menu_dashboard', 'menu_perfil_restaurante', 'menu_mesas', 
-      'menu_menus', 'menu_reservas', 'menu_resenas', 'menu_soporte'
+      'menu_menus', 'menu_reservas', 'menu_resenas', 'menu_reportes', 'menu_soporte'
     ];
     
     const permisosAdminSistema = [

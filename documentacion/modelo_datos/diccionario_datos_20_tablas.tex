@@ -1,0 +1,879 @@
+% Diccionario correspondiente a las 20 entidades del diagrama principal.
+% Vista parcial del esquema: se omite restaurante.id_solicitud por alcance.
+% PK: clave primaria; FK: clave foránea; Nulo: permite valores NULL.
+
+% USUARIOS
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{2.4cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.2cm}|X|}
+\caption{Diccionario de datos de la entidad usuarios}
+\label{tab:diccionario_usuarios}\\
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endhead
+id\_\allowbreak{}usuario & integer & PK & No &
+Identificador único del usuario. \\
+\hline
+
+nombre & varchar(100) & -- & No &
+Nombre del usuario. \\
+\hline
+
+apellido & varchar(100) & -- & Sí &
+Apellido del usuario. \\
+\hline
+
+correo & varchar(150) & -- & No &
+Correo electrónico. Se mantiene único considerando su valor normalizado en minúsculas. \\
+\hline
+
+ci & varchar(20) & -- & Sí &
+Documento de identidad. Posee restricción de unicidad. \\
+\hline
+
+fecha\_\allowbreak{}nacimiento & date & -- & Sí &
+Fecha de nacimiento del usuario. \\
+\hline
+
+foto & varchar(255) & -- & Sí &
+Referencia o dirección de la fotografía del usuario. \\
+\hline
+
+telefono & varchar(20) & -- & Sí &
+Número telefónico del usuario. \\
+\hline
+
+estado & varchar(20) & -- & No &
+Estado del usuario. Valores permitidos: activo, suspendido y eliminado. Valor inicial: activo. \\
+\hline
+
+fecha\_\allowbreak{}registro & timestamp & -- & No &
+Fecha y hora de registro. Valor inicial generado mediante \texttt{now()}. \\
+\hline
+
+eliminado\_\allowbreak{}at & timestamptz & -- & Sí &
+Fecha y hora utilizada para registrar la eliminación lógica. \\
+\hline
+
+actualizado\_\allowbreak{}at & timestamptz & -- & No &
+Fecha y hora de actualización. Valor inicial generado mediante \texttt{now()}. \\
+\hline
+
+\end{xltabular}
+{\footnotesize\textit{Fuente: elaboración propia.}}
+
+% RESTAURANTE
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{2.4cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.2cm}|X|}
+\caption{Diccionario de datos de la entidad restaurante}
+\label{tab:diccionario_restaurante}\\
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endhead
+id\_\allowbreak{}restaurante & integer & PK & No &
+Identificador único del restaurante. \\
+\hline
+
+nombre & varchar(150) & -- & No &
+Nombre del restaurante. \\
+\hline
+
+tipo\_\allowbreak{}comida & varchar(100) & -- & Sí &
+Tipo o categoría general de comida ofrecida. \\
+\hline
+
+descripcion & text & -- & Sí &
+Descripción general del restaurante. \\
+\hline
+
+telefono & varchar(20) & -- & Sí &
+Número telefónico de contacto. \\
+\hline
+
+correo & varchar(150) & -- & Sí &
+Correo electrónico de contacto del restaurante. \\
+\hline
+
+foto\_\allowbreak{}portada & varchar(255) & -- & Sí &
+Referencia a la imagen utilizada como portada. \\
+\hline
+
+estado & boolean & -- & No &
+Indica si el restaurante se encuentra activo. Valor inicial: verdadero. \\
+\hline
+
+logo & varchar(255) & -- & Sí &
+Referencia al logotipo del restaurante. \\
+\hline
+
+eliminado\_\allowbreak{}at & timestamptz & -- & Sí &
+Fecha y hora utilizada para registrar la eliminación lógica. \\
+\hline
+
+actualizado\_\allowbreak{}at & timestamptz & -- & No &
+Fecha y hora de actualización. Valor inicial generado mediante \texttt{now()}. \\
+\hline
+
+zona\_\allowbreak{}horaria & varchar(64) & -- & No &
+Zona horaria del establecimiento. Valor por defecto: America/La\_Paz. \\
+\hline
+
+\end{xltabular}
+{\footnotesize\textit{Fuente: elaboración propia.}}
+
+% USUARIO_RESTAURANTE
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{2.4cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.2cm}|X|}
+\caption{Diccionario de datos de la entidad usuario\_\allowbreak{}restaurante}
+\label{tab:diccionario_usuario_restaurante}\\
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endhead
+id\_\allowbreak{}usuario & integer & PK/FK & No &
+Referencia al usuario asociado con el restaurante. Forma parte de la clave primaria compuesta. \\
+\hline
+
+id\_\allowbreak{}restaurante & integer & PK/FK & No &
+Referencia al restaurante administrado. Forma parte de la clave primaria compuesta. \\
+\hline
+
+rol & varchar(20) & -- & No &
+Función del usuario dentro del restaurante. Valores permitidos: propietario, administrador y empleado. Valor inicial: propietario. \\
+\hline
+
+activo & boolean & -- & No &
+Indica si la asociación entre el usuario y el restaurante está activa. Valor inicial: verdadero. \\
+\hline
+
+fecha\_\allowbreak{}asignacion & timestamptz & -- & No &
+Fecha y hora en la que se realizó la asignación. Valor inicial generado mediante \texttt{now()}. \\
+\hline
+
+\end{xltabular}
+{\footnotesize\textit{Fuente: elaboración propia.}}
+
+% MENU
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{2.4cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.2cm}|X|}
+\caption{Diccionario de datos de la entidad menu}
+\label{tab:diccionario_menu}\\
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endhead
+id\_\allowbreak{}menu & integer & PK & No &
+Identificador único del menú. \\
+\hline
+
+id\_\allowbreak{}restaurante & integer & FK & No &
+Referencia al restaurante propietario del menú. \\
+\hline
+
+nombre & varchar(100) & -- & No &
+Nombre del menú. La combinación restaurante--nombre debe ser única. \\
+\hline
+
+descripcion & varchar(255) & -- & Sí &
+Descripción del menú. \\
+\hline
+
+tipo & varchar(50) & -- & Sí &
+Tipo o clasificación del menú. \\
+\hline
+
+disponibilidad & boolean & -- & No &
+Indica si el menú se encuentra disponible. Valor inicial: verdadero. \\
+\hline
+
+\end{xltabular}
+{\footnotesize\textit{Fuente: elaboración propia.}}
+
+% PLATO
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{2.4cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.2cm}|X|}
+\caption{Diccionario de datos de la entidad plato}
+\label{tab:diccionario_plato}\\
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endhead
+id\_\allowbreak{}plato & integer & PK & No &
+Identificador único del plato. \\
+\hline
+
+id\_\allowbreak{}menu & integer & FK & No &
+Referencia al menú al que pertenece el plato. \\
+\hline
+
+nombre & varchar(150) & -- & No &
+Nombre del plato. \\
+\hline
+
+precio & numeric & -- & No &
+Precio del plato; debe ser mayor o igual que cero. \\
+\hline
+
+descripcion & text & -- & Sí &
+Descripción del plato. \\
+\hline
+
+disponible & boolean & -- & No &
+Indica si el plato se encuentra disponible. Valor inicial: verdadero. \\
+\hline
+
+foto\_\allowbreak{}url & varchar & -- & Sí &
+Referencia a la imagen correspondiente al plato. \\
+\hline
+
+\end{xltabular}
+{\footnotesize\textit{Fuente: elaboración propia.}}
+
+% MESA
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{2.4cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.2cm}|X|}
+\caption{Diccionario de datos de la entidad mesa}
+\label{tab:diccionario_mesa}\\
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endhead
+id\_\allowbreak{}mesa & integer & PK & No &
+Identificador único de la mesa. \\
+\hline
+
+id\_\allowbreak{}restaurante & integer & FK & No &
+Referencia al restaurante al que pertenece la mesa. \\
+\hline
+
+numero\_\allowbreak{}mesa & varchar(20) & -- & No &
+Identificador visible de la mesa dentro del restaurante. Debe ser único dentro de cada restaurante. \\
+\hline
+
+capacidad & integer & -- & No &
+Cantidad de personas admitidas por la mesa. Debe ser mayor que cero. \\
+\hline
+
+estado & varchar(20) & -- & No &
+Estado de la mesa. Valores permitidos: libre, ocupada, reservada e inactiva. Valor inicial: libre. \\
+\hline
+
+estado\_\allowbreak{}hasta & timestamptz & -- & Sí &
+Fecha y hora hasta la cual se mantiene el estado temporal de la mesa. \\
+\hline
+
+\end{xltabular}
+{\footnotesize\textit{Fuente: elaboración propia.}}
+
+% RESERVAS
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{2.4cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.2cm}|X|}
+\caption{Diccionario de datos de la entidad reservas}
+\label{tab:diccionario_reservas}\\
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endhead
+id\_\allowbreak{}reserva & integer & PK & No &
+Identificador único de la reserva. \\
+\hline
+
+id\_\allowbreak{}usuario & integer & FK & Sí &
+Cliente asociado a la reserva móvil. Es nulo en reservas registradas por el restaurante. \\
+\hline
+
+id\_\allowbreak{}mesa & integer & FK & No &
+Referencia a la mesa asignada a la reserva. \\
+\hline
+
+fecha & date & -- & No &
+Fecha programada para la reserva. \\
+\hline
+
+hora & time & -- & No &
+Hora programada para la reserva. \\
+\hline
+
+numero\_\allowbreak{}personas & integer & -- & No &
+Cantidad de personas de la reserva. Debe ser mayor que cero. \\
+\hline
+
+estado & varchar(20) & -- & No &
+Estado: pendiente, confirmada, rechazada, finalizada, cancelada o no\_asistio. Valor inicial: pendiente. \\
+\hline
+
+comentarios & varchar(255) & -- & Sí &
+Información adicional registrada para la reserva. \\
+\hline
+
+fecha\_\allowbreak{}creacion & timestamp & -- & No &
+Fecha y hora de creación de la reserva. Valor inicial generado mediante \texttt{now()}. \\
+\hline
+
+duracion\_\allowbreak{}minutos & integer & -- & No &
+Duración prevista de la reserva. Valor inicial: 60 minutos. \\
+\hline
+
+actualizado\_\allowbreak{}at & timestamptz & -- & No &
+Fecha y hora de actualización del registro. Valor inicial generado mediante \texttt{now()}. \\
+\hline
+
+origen & varchar(20) & -- & No &
+Canal: app, telefono, whatsapp o presencial. Valor por defecto: app. \\
+\hline
+
+nombre\_\allowbreak{}contacto & varchar(150) & -- & Sí &
+Nombre del comensal para reservas registradas fuera de la aplicación. \\
+\hline
+
+telefono\_\allowbreak{}contacto & varchar(30) & -- & Sí &
+Teléfono del comensal; requerido por la restricción de canal para teléfono o WhatsApp. \\
+\hline
+
+motivo\_\allowbreak{}cancelacion & varchar(255) & -- & Sí &
+Motivo de cancelación registrado por el cliente, el restaurante o el sistema. \\
+\hline
+
+fecha\_\allowbreak{}llegada & timestamptz & -- & Sí &
+Fecha y hora de llegada registradas por el administrador. \\
+\hline
+
+fecha\_\allowbreak{}confirmacion & timestamptz & -- & Sí &
+Fecha y hora de la primera confirmación, utilizada para calcular el tiempo de confirmación. \\
+\hline
+
+fecha\_\allowbreak{}cancelacion & timestamptz & -- & Sí &
+Fecha y hora en que se registra la cancelación. \\
+\hline
+
+\end{xltabular}
+{\footnotesize\textit{Fuente: elaboración propia.}}
+
+La restricción de exclusión de PostgreSQL impide el solapamiento temporal de reservas pendientes o confirmadas para una misma mesa. La comprobación considera la fecha, la hora y la duración registradas.
+
+% HORARIO_ATENCION
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{2.4cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.2cm}|X|}
+\caption{Diccionario de datos de la entidad horario\_\allowbreak{}atencion}
+\label{tab:diccionario_horario_atencion}\\
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endhead
+id\_\allowbreak{}horario & integer & PK & No &
+Identificador único del horario de atención. \\
+\hline
+
+id\_\allowbreak{}restaurante & integer & FK & No &
+Referencia al restaurante al que pertenece el horario. \\
+\hline
+
+dia\_\allowbreak{}semana & smallint & -- & No &
+Día de la semana representado mediante valores entre 0 y 6. \\
+\hline
+
+hora\_\allowbreak{}inicio & time & -- & No &
+Hora de inicio del periodo de atención. \\
+\hline
+
+hora\_\allowbreak{}fin & time & -- & No &
+Hora de finalización. Debe ser posterior a la hora de inicio. \\
+\hline
+
+\end{xltabular}
+{\footnotesize\textit{Fuente: elaboración propia.}}
+
+La base de datos controla el orden de las horas y restringe el solapamiento de franjas horarias del mismo restaurante y día de la semana.
+
+% RESENAS
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{2.4cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.2cm}|X|}
+\caption{Diccionario de datos de la entidad resenas}
+\label{tab:diccionario_resenas}\\
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endhead
+id\_\allowbreak{}resena & integer & PK & No &
+Identificador de resenas. \\
+\hline
+
+id\_\allowbreak{}usuario & integer & FK & No &
+Referencia a usuarios.id\_\allowbreak{}usuario. \\
+\hline
+
+id\_\allowbreak{}restaurante & integer & FK & No &
+Referencia a restaurante.id\_\allowbreak{}restaurante. \\
+\hline
+
+comentario & text & -- & Sí &
+Texto opcional de la reseña. \\
+\hline
+
+calificacion & smallint & -- & No &
+Puntuación otorgada al restaurante; debe estar entre 1 y 5. \\
+\hline
+
+fecha & timestamp & -- & No &
+Fecha y hora de registro de la reseña; valor inicial: now(). \\
+\hline
+
+id\_\allowbreak{}reserva & integer & FK & Sí &
+Reserva asociada a la reseña. Es opcional y no puede asociarse a más de una reseña. \\
+\hline
+
+\end{xltabular}
+{\footnotesize\textit{Fuente: elaboración propia.}}
+
+% RESPUESTA_RESENA
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{2.4cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.2cm}|X|}
+\caption{Diccionario de datos de la entidad respuesta\_\allowbreak{}resena}
+\label{tab:diccionario_respuesta_resena}\\
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endhead
+id\_\allowbreak{}respuesta & integer & PK & No &
+Identificador de respuesta\_\allowbreak{}resena. \\
+\hline
+
+id\_\allowbreak{}resena & integer & FK & No &
+Reseña respondida; existe como máximo una respuesta por reseña. \\
+\hline
+
+id\_\allowbreak{}usuario\_\allowbreak{}restaurante & integer & FK & No &
+Usuario que registra la respuesta; referencia a usuarios.id\_usuario. \\
+\hline
+
+texto & text & -- & No &
+Contenido de la respuesta del administrador. \\
+\hline
+
+fecha\_\allowbreak{}respuesta & timestamp & -- & No &
+Fecha y hora de la respuesta; valor inicial: now(). \\
+\hline
+
+\end{xltabular}
+{\footnotesize\textit{Fuente: elaboración propia.}}
+
+% RESERVA_HISTORIAL_ESTADO
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{2.4cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.2cm}|X|}
+\caption{Diccionario de datos de la entidad reserva\_\allowbreak{}historial\_\allowbreak{}estado}
+\label{tab:diccionario_reserva_historial_estado}\\
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endhead
+id\_\allowbreak{}historial & bigint & PK & No &
+Identificador de reserva\_\allowbreak{}historial\_\allowbreak{}estado. \\
+\hline
+
+id\_\allowbreak{}reserva & integer & FK & Sí &
+Referencia a reservas.id\_\allowbreak{}reserva. \\
+\hline
+
+id\_\allowbreak{}reserva\_\allowbreak{}original & integer & -- & No &
+Identificador original de la reserva; se conserva aunque la referencia deje de estar disponible. \\
+\hline
+
+estado\_\allowbreak{}anterior & varchar(20) & -- & No &
+Estado de la reserva antes del cambio. \\
+\hline
+
+estado\_\allowbreak{}nuevo & varchar(20) & -- & No &
+Estado de la reserva después del cambio. \\
+\hline
+
+id\_\allowbreak{}usuario & integer & FK & Sí &
+Usuario asociado al cambio; puede ser nulo. \\
+\hline
+
+origen & varchar(20) & -- & No &
+Identifica si el cambio se registró con usuario o desde el sistema. \\
+\hline
+
+fecha & timestamptz & -- & No &
+Fecha y hora del cambio; valor inicial: now(). \\
+\hline
+
+\end{xltabular}
+{\footnotesize\textit{Fuente: elaboración propia.}}
+
+% NOTIFICACION
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{2.4cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.2cm}|X|}
+\caption{Diccionario de datos de la entidad notificacion}
+\label{tab:diccionario_notificacion}\\
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endhead
+id\_\allowbreak{}notificacion & bigint & PK & No &
+Identificador de notificacion. \\
+\hline
+
+id\_\allowbreak{}usuario & integer & FK & No &
+Referencia a usuarios.id\_\allowbreak{}usuario. \\
+\hline
+
+id\_\allowbreak{}reserva & integer & FK & Sí &
+Referencia a reservas.id\_\allowbreak{}reserva. \\
+\hline
+
+tipo & varchar(30) & -- & No &
+Tipo de aviso asociado a un evento de reserva. \\
+\hline
+
+titulo & varchar(120) & -- & No &
+Título de la notificación. \\
+\hline
+
+mensaje & text & -- & No &
+Contenido del aviso. \\
+\hline
+
+creada\_\allowbreak{}at & timestamptz & -- & No &
+Fecha y hora de creación; valor inicial: now(). \\
+\hline
+
+leida\_\allowbreak{}at & timestamptz & -- & Sí &
+Fecha y hora de lectura; nulo mientras no se registre la lectura. \\
+\hline
+
+\end{xltabular}
+{\footnotesize\textit{Fuente: elaboración propia.}}
+
+% DISPOSITIVO_PUSH
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{2.4cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.2cm}|X|}
+\caption{Diccionario de datos de la entidad dispositivo\_\allowbreak{}push}
+\label{tab:diccionario_dispositivo_push}\\
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endhead
+id\_\allowbreak{}dispositivo & bigint & PK & No &
+Identificador de dispositivo\_\allowbreak{}push. \\
+\hline
+
+id\_\allowbreak{}usuario & integer & FK & No &
+Referencia a usuarios.id\_\allowbreak{}usuario. \\
+\hline
+
+token & text & -- & No &
+Identificador único de entrega de notificaciones push. \\
+\hline
+
+plataforma & varchar(12) & -- & No &
+Plataforma del dispositivo: android o ios. \\
+\hline
+
+actualizado\_\allowbreak{}at & timestamptz & -- & No &
+Fecha y hora de actualización del dispositivo; valor inicial: now(). \\
+\hline
+
+\end{xltabular}
+{\footnotesize\textit{Fuente: elaboración propia.}}
+
+% EXCEPCION_HORARIO
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{2.4cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.2cm}|X|}
+\caption{Diccionario de datos de la entidad excepcion\_\allowbreak{}horario}
+\label{tab:diccionario_excepcion_horario}\\
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endhead
+id\_\allowbreak{}excepcion & integer & PK & No &
+Identificador de excepcion\_\allowbreak{}horario. \\
+\hline
+
+id\_\allowbreak{}restaurante & integer & FK & No &
+Referencia a restaurante.id\_\allowbreak{}restaurante. \\
+\hline
+
+fecha & date & -- & No &
+Fecha a la que se aplica la excepción. \\
+\hline
+
+cerrado & boolean & -- & No &
+Indica si el restaurante permanece cerrado en la fecha. \\
+\hline
+
+hora\_\allowbreak{}inicio & time & -- & Sí &
+Inicio del horario excepcional; nulo cuando el establecimiento está cerrado. \\
+\hline
+
+hora\_\allowbreak{}fin & time & -- & Sí &
+Fin del horario excepcional; debe ser posterior al inicio cuando hay atención. \\
+\hline
+
+motivo & varchar(255) & -- & Sí &
+Motivo opcional de la excepción. \\
+\hline
+
+\end{xltabular}
+{\footnotesize\textit{Fuente: elaboración propia.}}
+
+% MESA_BLOQUEO_HORARIO
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{2.4cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.2cm}|X|}
+\caption{Diccionario de datos de la entidad mesa\_\allowbreak{}bloqueo\_\allowbreak{}horario}
+\label{tab:diccionario_mesa_bloqueo_horario}\\
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endhead
+id\_\allowbreak{}mesa & integer & PK/FK & No &
+Referencia a mesa.id\_\allowbreak{}mesa. \\
+\hline
+
+fecha & date & PK & No &
+Fecha del bloqueo manual de la mesa. \\
+\hline
+
+hora & time & PK & No &
+Hora del bloqueo; junto con la mesa y la fecha integra la clave primaria. \\
+\hline
+
+estado & varchar(20) & -- & No &
+Estado del bloqueo: ocupada o reservada. \\
+\hline
+
+\end{xltabular}
+{\footnotesize\textit{Fuente: elaboración propia.}}
+
+% IMAGEN
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{2.4cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.2cm}|X|}
+\caption{Diccionario de datos de la entidad imagen}
+\label{tab:diccionario_imagen}\\
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endhead
+id\_\allowbreak{}imagen & integer & PK & No &
+Identificador de imagen. \\
+\hline
+
+id\_\allowbreak{}restaurante & integer & FK & No &
+Referencia a restaurante.id\_\allowbreak{}restaurante. \\
+\hline
+
+url & varchar(255) & -- & No &
+Dirección o referencia de la imagen del restaurante. \\
+\hline
+
+\end{xltabular}
+{\footnotesize\textit{Fuente: elaboración propia.}}
+
+% UBICACION
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{2.4cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.2cm}|X|}
+\caption{Diccionario de datos de la entidad ubicacion}
+\label{tab:diccionario_ubicacion}\\
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endhead
+id\_\allowbreak{}ubicacion & integer & PK & No &
+Identificador de ubicacion. \\
+\hline
+
+id\_\allowbreak{}restaurante & integer & FK & No &
+Referencia a restaurante.id\_\allowbreak{}restaurante. \\
+\hline
+
+direccion & varchar(255) & -- & Sí &
+Dirección del establecimiento. \\
+\hline
+
+latitud & double precision & -- & Sí &
+Latitud geográfica; debe acompañarse de longitud cuando se registra. \\
+\hline
+
+longitud & double precision & -- & Sí &
+Longitud geográfica; debe acompañarse de latitud cuando se registra. \\
+\hline
+
+\end{xltabular}
+{\footnotesize\textit{Fuente: elaboración propia.}}
+
+% CUENTAS_AUTH
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{2.4cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.2cm}|X|}
+\caption{Diccionario de datos de la entidad cuentas\_\allowbreak{}auth}
+\label{tab:diccionario_cuentas_auth}\\
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endhead
+id\_\allowbreak{}cuenta & integer & PK & No &
+Identificador de cuentas\_\allowbreak{}auth. \\
+\hline
+
+id\_\allowbreak{}usuario & integer & FK & No &
+Referencia a usuarios.id\_\allowbreak{}usuario. \\
+\hline
+
+password\_\allowbreak{}hash & varchar(255) & -- & Sí &
+Hash de la contraseña; puede ser nulo. \\
+\hline
+
+ultimo\_\allowbreak{}ingreso & timestamp & -- & Sí &
+Fecha y hora del último ingreso registrado. \\
+\hline
+
+intentos\_\allowbreak{}fallidos & integer & -- & No &
+Número de intentos fallidos; valor inicial: 0. \\
+\hline
+
+estado & boolean & -- & No &
+Indica si la cuenta de autenticación está activa. \\
+\hline
+
+session\_\allowbreak{}version & integer & -- & No &
+Versión de sesión utilizada para el control de sesiones; valor inicial: 0. \\
+\hline
+
+\end{xltabular}
+{\footnotesize\textit{Fuente: elaboración propia.}}
+
+% OAUTH_CUENTA
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{2.4cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.2cm}|X|}
+\caption{Diccionario de datos de la entidad oauth\_\allowbreak{}cuenta}
+\label{tab:diccionario_oauth_cuenta}\\
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endhead
+id\_\allowbreak{}oauth & integer & PK & No &
+Identificador de oauth\_\allowbreak{}cuenta. \\
+\hline
+
+id\_\allowbreak{}usuario & integer & FK & No &
+Referencia a usuarios.id\_\allowbreak{}usuario. \\
+\hline
+
+proveedor & varchar(30) & -- & No &
+Proveedor externo de autenticación. \\
+\hline
+
+proveedor\_\allowbreak{}id & varchar(255) & -- & No &
+Identificador del usuario en el proveedor externo. \\
+\hline
+
+email\_\allowbreak{}verificado & boolean & -- & No &
+Indica si el proveedor verificó el correo electrónico. \\
+\hline
+
+\end{xltabular}
+{\footnotesize\textit{Fuente: elaboración propia.}}
+
+% AUDITORIA_EVENTO
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{2.4cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.2cm}|X|}
+\caption{Diccionario de datos de la entidad auditoria\_\allowbreak{}evento}
+\label{tab:diccionario_auditoria_evento}\\
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Clave} & \textbf{Nulo} & \textbf{Regla / descripción} \\
+\hline
+\endhead
+id\_\allowbreak{}evento & bigint & PK & No &
+Identificador de auditoria\_\allowbreak{}evento. \\
+\hline
+
+id\_\allowbreak{}usuario & integer & FK & Sí &
+Referencia a usuarios.id\_\allowbreak{}usuario. \\
+\hline
+
+accion & varchar(10) & -- & No &
+Método HTTP registrado: POST, PUT, PATCH o DELETE. \\
+\hline
+
+ruta & varchar(255) & -- & No &
+Ruta de la operación HTTP registrada. \\
+\hline
+
+id\_\allowbreak{}recurso & varchar(100) & -- & Sí &
+Identificador del recurso cuando está disponible. \\
+\hline
+
+resultado & varchar(20) & -- & No &
+Resultado de la operación: success o failure. \\
+\hline
+
+codigo\_\allowbreak{}estado & integer & -- & No &
+Código HTTP de la respuesta. \\
+\hline
+
+fecha & timestamptz & -- & No &
+Fecha y hora del evento; valor inicial: now(). \\
+\hline
+
+\end{xltabular}
+{\footnotesize\textit{Fuente: elaboración propia.}}

@@ -23,7 +23,11 @@ export class Notificacion {
   reserva: Reserva | null;
 
   @Column({ type: 'varchar', length: 30 })
-  tipo: 'reserva_confirmada' | 'reserva_rechazada';
+  tipo:
+    | 'reserva_confirmada'
+    | 'reserva_rechazada'
+    | 'reserva_sin_confirmar'
+    | 'reserva_inasistencia';
 
   @Column({ type: 'varchar', length: 120 })
   titulo: string;

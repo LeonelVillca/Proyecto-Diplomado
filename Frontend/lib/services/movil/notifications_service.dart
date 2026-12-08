@@ -51,7 +51,7 @@ class NotificationsService {
   static const String _reservationChannelId = 'reserva_estado';
   static const String _reservationChannelName = 'Estado de reservas';
   static const String _reservationChannelDescription =
-      'Avisos cuando una reserva es confirmada o rechazada.';
+      'Avisos de confirmación, rechazo y cancelación por falta de respuesta.';
   static const AndroidNotificationChannel _reservationChannel =
       AndroidNotificationChannel(
         _reservationChannelId,
@@ -214,7 +214,9 @@ class NotificationsService {
 
   static bool _isReservationNotice(RemoteMessage message) =>
       message.data['tipo'] == 'reserva_confirmada' ||
-      message.data['tipo'] == 'reserva_rechazada';
+      message.data['tipo'] == 'reserva_rechazada' ||
+      message.data['tipo'] == 'reserva_sin_confirmar' ||
+      message.data['tipo'] == 'reserva_inasistencia';
 
   static Future<void> _register(String token) async {
     final response = await http.post(

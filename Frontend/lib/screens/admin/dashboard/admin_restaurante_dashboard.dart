@@ -12,6 +12,7 @@ import 'package:frontend/screens/admin/menus/gestion_menus_screen.dart';
 import 'package:frontend/screens/admin/mesas/gestion_mesas_screen.dart';
 import 'package:frontend/screens/admin/reservas/gestion_reservas_screen.dart';
 import 'package:frontend/screens/admin/resenas/gestion_resenas_screen.dart';
+import 'package:frontend/screens/admin/reportes/reportes_screen.dart';
 import 'package:frontend/screens/admin/perfil/perfil_restaurante_screen.dart';
 import 'package:frontend/screens/admin/admin_restaurante/soporte_restaurante_screen.dart';
 import 'package:frontend/core/admin/theme_admin.dart';
@@ -73,6 +74,7 @@ class _AdminRestauranteDashboardState extends State<AdminRestauranteDashboard> {
     const GestionReservasScreen(),
     const GestionResenasScreen(),
     const SoporteRestauranteScreen(),
+    const ReportesScreen(),
   ];
 
   static const _sections = [
@@ -119,6 +121,12 @@ class _AdminRestauranteDashboardState extends State<AdminRestauranteDashboard> {
           label: 'Reseñas',
           codigo: 'menu_resenas',
           index: 5,
+        ),
+        SidebarItem(
+          icon: Icons.insights_outlined,
+          label: 'Reportes',
+          codigo: 'menu_reportes',
+          index: 7,
         ),
         SidebarItem(
           icon: Icons.support_agent_outlined,

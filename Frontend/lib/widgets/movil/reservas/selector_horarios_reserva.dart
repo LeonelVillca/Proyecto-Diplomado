@@ -16,7 +16,7 @@ extension _SelectorHorariosReserva on _ReservationScreenState {
     ),
     const SizedBox(height: 4),
     Text(
-      'Dura 1 hora; la mesa se bloquea 30 min antes.',
+      'Dura 1 hora. Si el restaurante no confirma hasta 30 min antes, la solicitud se cancela automáticamente.',
       style: Theme.of(context).textTheme.bodySmall,
     ),
     const SizedBox(height: 12),

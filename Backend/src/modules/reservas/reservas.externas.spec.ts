@@ -4,6 +4,10 @@ import { Usuario } from '../usuarios/usuario.entity';
 import { ReservasService } from './reservas.service';
 
 describe('Creación de reservas externas', () => {
+  beforeEach(() =>
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-09-25T15:00:00Z')),
+  );
+  afterEach(() => jest.restoreAllMocks());
   const dto = {
     idMesa: 2,
     fecha: '2026-09-25',
@@ -57,9 +61,9 @@ describe('Creación de reservas externas', () => {
       usuarios as any,
       mesas as any,
       {
-        find: jest.fn().mockResolvedValue([
-          { horaInicio: '12:00', horaFin: '16:00' },
-        ]),
+        find: jest
+          .fn()
+          .mockResolvedValue([{ horaInicio: '12:00', horaFin: '16:00' }]),
       } as any,
       { findOne: jest.fn().mockResolvedValue(null) } as any,
       gateway as any,
@@ -83,6 +87,15 @@ describe('Creación de reservas externas', () => {
     expect(gateway.emitNuevaReserva).toHaveBeenCalledWith(
       expect.objectContaining({ id: 44, idUsuario: null, idRestaurante: 7 }),
     );
+  });
+
+  it('rechaza una solicitud nueva exactamente 30 minutos antes', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-09-25T16:30:00Z'));
+    const { service, reservas } = preparar();
+    await expect(service.crearExterna(7, dto)).rejects.toThrow(
+      'El plazo de confirmación terminó',
+    );
+    expect(reservas.save).not.toHaveBeenCalled();
   });
 
   it('rechaza una mesa de otro restaurante', async () => {

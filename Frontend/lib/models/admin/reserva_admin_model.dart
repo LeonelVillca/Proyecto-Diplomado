@@ -13,10 +13,13 @@ class ReservaAdminModel {
   final DateTime fechaHora;
   final DateTime? cancelarHasta;
   final int cantidadPersonas;
+  final int duracionMinutos;
   final String? requerimientosEspeciales;
   final String? restauranteFoto;
   final String? restauranteLogo;
   final String? numeroMesa;
+  final String? motivoCancelacion;
+  final DateTime? fechaLlegada;
 
   ReservaAdminModel({
     required this.id,
@@ -31,10 +34,13 @@ class ReservaAdminModel {
     required this.fechaHora,
     this.cancelarHasta,
     required this.cantidadPersonas,
+    this.duracionMinutos = 60,
     this.requerimientosEspeciales,
     this.restauranteFoto,
     this.restauranteLogo,
     this.numeroMesa,
+    this.motivoCancelacion,
+    this.fechaLlegada,
   });
 
   factory ReservaAdminModel.fromJson(Map<String, dynamic> json) {
@@ -86,10 +92,13 @@ class ReservaAdminModel {
       fechaHora: parseFechaHora(),
       cancelarHasta: DateTime.tryParse(json['cancelarHasta']?.toString() ?? ''),
       cantidadPersonas: json['numeroPersonas'] ?? 1,
+      duracionMinutos: (json['duracionMinutos'] as num?)?.toInt() ?? 60,
       requerimientosEspeciales: json['comentarios'],
       restauranteFoto: restauranteImageUrl(restaurante?['fotoPortada']),
       restauranteLogo: restauranteImageUrl(restaurante?['logo']),
       numeroMesa: json['mesa']?['numeroMesa']?.toString(),
+      motivoCancelacion: json['motivoCancelacion'] as String?,
+      fechaLlegada: DateTime.tryParse(json['fechaLlegada']?.toString() ?? ''),
     );
   }
 }

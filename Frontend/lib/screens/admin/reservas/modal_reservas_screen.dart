@@ -241,6 +241,7 @@ class _ModalReservasScreenState extends State<ModalReservasScreen> {
       horizonDays:
           ultimo.difference(DateTime(now.year, now.month, now.day)).inDays + 1,
       durationMinutes: 60,
+      minimumNoticeMinutes: 30,
     );
     return {for (final dia in dias) reservationDateKey(dia.date): dia.slots};
   }
@@ -839,6 +840,14 @@ class _ModalReservasScreenState extends State<ModalReservasScreen> {
                         ),
                         const SizedBox(height: 14),
                         _fila(_selectorOrigen(), _selectorMesa(), unaColumna),
+                        const SizedBox(height: 14),
+                        const Text(
+                          'Las reservas pendientes se cancelan automáticamente si no se confirman hasta 30 minutos antes de su hora.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AdminTheme.textMuted,
+                          ),
+                        ),
                         const SizedBox(height: 14),
                         _campo(
                           'Comentario',

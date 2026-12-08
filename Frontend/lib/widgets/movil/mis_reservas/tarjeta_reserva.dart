@@ -83,6 +83,9 @@ class TarjetaReserva extends StatelessWidget {
         ':' +
         date.minute.toString().padLeft(2, '0');
     final status = reserva.estado.toLowerCase();
+    final statusLabel = status == 'no_asistio'
+        ? 'No asistió'
+        : status[0].toUpperCase() + status.substring(1);
     final statusColor = status == 'confirmada'
         ? ConsumerColors.success
         : status == 'pendiente'
@@ -158,7 +161,7 @@ class TarjetaReserva extends StatelessWidget {
                               if (status == 'confirmada')
                                 const SizedBox(width: 3),
                               Text(
-                                status[0].toUpperCase() + status.substring(1),
+                                statusLabel,
                                 style: TextStyle(
                                   color: statusColor,
                                   fontSize: 10,
@@ -198,6 +201,16 @@ class TarjetaReserva extends StatelessWidget {
               ),
             ],
           ),
+          if (reserva.estado == 'cancelada' &&
+              reserva.motivoCancelacion != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              reserva.motivoCancelacion!,
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: ConsumerColors.error),
+            ),
+          ],
           if ((reserva.numeroMesa ?? '').isNotEmpty) ...[
             const SizedBox(height: 10),
             Container(
@@ -211,6 +224,25 @@ class TarjetaReserva extends StatelessWidget {
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: ConsumerColors.inkSoft,
                   fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+          if (status == 'confirmada') ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () => mostrarComprobanteReserva(context, reserva),
+                icon: const Icon(LucideIcons.ticketCheck, size: 18),
+                label: const Text('Ver comprobante'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: ConsumerColors.wine,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                 ),
               ),
             ),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -30,6 +31,15 @@ class _GestionReservasScreenState extends State<GestionReservasScreen> {
   int _pagina = 1;
   int? _confirmando;
   final _scroll = ScrollController();
+  Timer? _relojLlegadas;
+
+  @override
+  void initState() {
+    super.initState();
+    _relojLlegadas = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -45,6 +55,7 @@ class _GestionReservasScreenState extends State<GestionReservasScreen> {
   @override
   void dispose() {
     _scroll.dispose();
+    _relojLlegadas?.cancel();
     _socket?.disconnect();
     _socket?.dispose();
     super.dispose();
@@ -163,6 +174,67 @@ class _GestionReservasScreenState extends State<GestionReservasScreen> {
       );
       if (res.statusCode == 200) {
         await _cargarDatos();
+      } else if (mounted) {
+        String mensaje = 'No se pudo actualizar la reserva.';
+        try {
+          final data = jsonDecode(utf8.decode(res.bodyBytes));
+          if (data['message'] is String) mensaje = data['message'];
+        } catch (_) {}
+        ReservaToast.mostrar(context, mensaje, error: true);
+        await _cargarDatos();
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _actualizarAsistencia(
+    ReservaAdminModel reserva,
+    String accion,
+    String mensajeExito,
+  ) async {
+    if (_isLoading) return;
+    if (accion == 'inasistencia') {
+      final confirmar = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Marcar inasistencia'),
+          content: const Text(
+            '¿Confirmas que el cliente no llegó después de los 15 minutos de tolerancia? La mesa quedará disponible para otro horario.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Volver'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Confirmar inasistencia'),
+            ),
+          ],
+        ),
+      );
+      if (confirmar != true || !mounted) return;
+    }
+    setState(() => _isLoading = true);
+    try {
+      final token = AuthScope.of(context).token;
+      final res = await http.patch(
+        Uri.parse(
+          '${ApiEndpoints.baseUrl}/api/v1/reservas/${reserva.id}/$accion',
+        ),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+      if (res.statusCode == 200) {
+        await _cargarDatos();
+        if (mounted) ReservaToast.mostrar(context, mensajeExito);
+      } else if (mounted) {
+        var mensaje = 'No se pudo actualizar la asistencia.';
+        try {
+          final data = jsonDecode(utf8.decode(res.bodyBytes));
+          if (data['message'] is String) mensaje = data['message'];
+        } catch (_) {}
+        ReservaToast.mostrar(context, mensaje, error: true);
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -286,6 +358,7 @@ class _GestionReservasScreenState extends State<GestionReservasScreen> {
     'finalizada' => 'Completada',
     'rechazada' => 'Rechazada',
     'cancelada' => 'Cancelada',
+    'no_asistio' => 'No asistió',
     _ => estado,
   };
   Widget _detalle(
@@ -445,47 +518,108 @@ class _GestionReservasScreenState extends State<GestionReservasScreen> {
     }
   }
 
-  Widget _acciones(ReservaAdminModel reserva) => Wrap(
-    spacing: 8,
-    runSpacing: 8,
-    children: [
-      if (reserva.estado == 'pendiente') ...[
-        FilledButton.icon(
-          onPressed: _isLoading ? null : () => _confirmarConFeedback(reserva),
-          style: FilledButton.styleFrom(
-            backgroundColor: AdminTheme.primaryColor,
-            shape: const StadiumBorder(),
+  Widget _acciones(ReservaAdminModel reserva) {
+    final ahora = DateTime.now();
+    final inicioVentanaLlegada = reserva.fechaHora.subtract(
+      const Duration(minutes: 15),
+    );
+    final limiteLlegada = reserva.fechaHora.add(const Duration(minutes: 15));
+    final puedeRegistrarLlegada =
+        reserva.estado == 'confirmada' &&
+        reserva.fechaLlegada == null &&
+        !ahora.isBefore(inicioVentanaLlegada) &&
+        !ahora.isAfter(limiteLlegada);
+    final puedeMarcarInasistencia =
+        reserva.estado == 'confirmada' &&
+        reserva.fechaLlegada == null &&
+        ahora.isAfter(limiteLlegada);
+    final mostrarAcciones =
+        reserva.estado == 'pendiente' ||
+        puedeRegistrarLlegada ||
+        puedeMarcarInasistencia;
+    if (!mostrarAcciones) return const SizedBox.shrink();
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        if (reserva.estado == 'pendiente') ...[
+          FilledButton.icon(
+            onPressed: _isLoading ? null : () => _confirmarConFeedback(reserva),
+            style: FilledButton.styleFrom(
+              backgroundColor: AdminTheme.primaryColor,
+              shape: const StadiumBorder(),
+            ),
+            icon: _confirmando == reserva.id
+                ? const SizedBox(
+                    width: 13,
+                    height: 13,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(LucideIcons.check, size: 13),
+            label: Text(
+              _confirmando == reserva.id ? 'Confirmando…' : 'Confirmar',
+              style: _texto(size: 12, color: Colors.white, bold: true),
+            ),
           ),
-          icon: _confirmando == reserva.id
-              ? const SizedBox(
-                  width: 13,
-                  height: 13,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(LucideIcons.check, size: 13),
-          label: Text(
-            _confirmando == reserva.id ? 'Confirmando…' : 'Confirmar',
-            style: _texto(size: 12, color: Colors.white, bold: true),
+          OutlinedButton.icon(
+            onPressed: _isLoading
+                ? null
+                : () => _cambiarEstadoReserva(reserva, 'rechazada'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AdminTheme.error,
+              side: const BorderSide(color: Color(0xFFF0CFC5)),
+              shape: const StadiumBorder(),
+            ),
+            icon: const Icon(LucideIcons.x, size: 13),
+            label: Text(
+              'Rechazar',
+              style: _texto(size: 12, color: AdminTheme.error, bold: true),
+            ),
           ),
-        ),
-        OutlinedButton.icon(
-          onPressed: _isLoading
-              ? null
-              : () => _cambiarEstadoReserva(reserva, 'rechazada'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AdminTheme.error,
-            side: const BorderSide(color: Color(0xFFF0CFC5)),
-            shape: const StadiumBorder(),
+        ],
+        if (puedeRegistrarLlegada)
+          FilledButton.icon(
+            onPressed: _isLoading
+                ? null
+                : () => _actualizarAsistencia(
+                    reserva,
+                    'llegada',
+                    'Llegada registrada',
+                  ),
+            style: FilledButton.styleFrom(
+              backgroundColor: AdminTheme.success,
+              shape: const StadiumBorder(),
+            ),
+            icon: const Icon(LucideIcons.userCheck, size: 14),
+            label: Text(
+              'Registrar llegada',
+              style: _texto(size: 12, color: Colors.white, bold: true),
+            ),
           ),
-          icon: const Icon(LucideIcons.x, size: 13),
-          label: Text(
-            'Rechazar',
-            style: _texto(size: 12, color: AdminTheme.error, bold: true),
+        if (puedeMarcarInasistencia)
+          OutlinedButton.icon(
+            onPressed: _isLoading
+                ? null
+                : () => _actualizarAsistencia(
+                    reserva,
+                    'inasistencia',
+                    'Inasistencia registrada; la mesa quedó liberada.',
+                  ),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AdminTheme.error,
+              side: const BorderSide(color: Color(0xFFF0CFC5)),
+              shape: const StadiumBorder(),
+            ),
+            icon: const Icon(LucideIcons.userX, size: 14),
+            label: Text(
+              'Marcar inasistencia',
+              style: _texto(size: 12, color: AdminTheme.error, bold: true),
+            ),
           ),
-        ),
       ],
-    ],
-  );
+    );
+  }
+
   Widget _reserva(ReservaAdminModel reserva, int index, bool mobile) {
     final nombre = reserva.nombreComensal;
     final iniciales = nombre
@@ -638,8 +772,22 @@ class _GestionReservasScreenState extends State<GestionReservasScreen> {
                     ? 'Mesa $numeroMesa'
                     : 'Mesa ${reserva.idMesa}',
               ),
+              if (reserva.fechaLlegada != null)
+                _detalle(
+                  LucideIcons.userCheck,
+                  'Llegó ${_hora(reserva.fechaLlegada!.toLocal())}',
+                  color: AdminTheme.success,
+                ),
             ],
           ),
+          if (reserva.estado == 'cancelada' &&
+              reserva.motivoCancelacion != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              reserva.motivoCancelacion!,
+              style: _texto(size: 12, color: AdminTheme.error),
+            ),
+          ],
           if (reserva.requerimientosEspeciales?.trim().isNotEmpty ?? false) ...[
             const SizedBox(height: 13),
             Container(
@@ -671,7 +819,9 @@ class _GestionReservasScreenState extends State<GestionReservasScreen> {
               ),
             ),
           ],
-          if (reserva.estado == 'pendiente') ...[
+          if (reserva.estado == 'pendiente' ||
+              (reserva.estado == 'confirmada' &&
+                  reserva.fechaLlegada == null)) ...[
             const SizedBox(height: 13),
             _acciones(reserva),
           ],
@@ -830,6 +980,7 @@ class _GestionReservasScreenState extends State<GestionReservasScreen> {
       ('Completadas', 'finalizada'),
       ('Canceladas', 'cancelada'),
       ('Rechazadas', 'rechazada'),
+      ('No asistió', 'no_asistio'),
     ];
     return LayoutBuilder(
       builder: (context, constraints) {

@@ -41,14 +41,41 @@ export class Reserva {
   @Column({ type: 'varchar', length: 20, default: 'app' })
   origen: 'app' | 'telefono' | 'whatsapp' | 'presencial';
 
-  @Column({ name: 'nombre_contacto', type: 'varchar', length: 150, nullable: true })
+  @Column({
+    name: 'nombre_contacto',
+    type: 'varchar',
+    length: 150,
+    nullable: true,
+  })
   nombreContacto: string | null;
 
-  @Column({ name: 'telefono_contacto', type: 'varchar', length: 30, nullable: true })
+  @Column({
+    name: 'telefono_contacto',
+    type: 'varchar',
+    length: 30,
+    nullable: true,
+  })
   telefonoContacto: string | null;
 
   @Column({ type: 'varchar', length: 255, nullable: true })
   comentarios: string | null;
+
+  @Column({
+    name: 'motivo_cancelacion',
+    type: 'varchar',
+    length: 255,
+    nullable: true,
+  })
+  motivoCancelacion: string | null;
+
+  @Column({ name: 'fecha_llegada', type: 'timestamptz', nullable: true })
+  fechaLlegada: Date | null;
+
+  @Column({ name: 'fecha_confirmacion', type: 'timestamptz', nullable: true })
+  fechaConfirmacion: Date | null;
+
+  @Column({ name: 'fecha_cancelacion', type: 'timestamptz', nullable: true })
+  fechaCancelacion: Date | null;
 
   @CreateDateColumn({ name: 'fecha_creacion' })
   fechaCreacion: Date;

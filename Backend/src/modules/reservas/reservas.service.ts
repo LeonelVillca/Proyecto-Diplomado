@@ -17,6 +17,12 @@ import { ReservasGateway } from './reservas.gateway';
 import { HorarioAtencion } from '../horario-atencion/horario-atencion.entity';
 import { ExcepcionHorario } from '../horario-atencion/excepcion-horario.entity';
 import { NotificacionesService } from '../notificaciones/notificaciones.service';
+import { validarPlazoConfirmacion } from './reserva-confirmacion';
+import {
+  estaDentroDeVentanaLlegada,
+  limiteLlegadaReserva,
+  TOLERANCIA_LLEGADA_MINUTOS,
+} from './reserva-asistencia';
 import {
   bloqueosManualesEnHorario,
   DURACION_ESTADO_MESA_MINUTOS,
@@ -203,6 +209,11 @@ export class ReservasService {
             estado: 'pendiente',
             duracionMinutos,
           });
+          validarPlazoConfirmacion(
+            datos.fecha,
+            datos.hora,
+            mesa.restaurante.zonaHoraria || 'America/La_Paz',
+          );
           return { guardada: await reservasRepo.save(reserva), mesa };
         },
       );
@@ -443,7 +454,7 @@ export class ReservasService {
   }
 
   // Actualiza una reserva.
-  async actualizar(id: number, dto: ActualizarReservaDto): Promise<Reserva> {
+  async actualizar(id: number, dto: ActualizarReservaDto, idActor?: number): Promise<Reserva> {
     const reservaInicial = await this.buscarPorId(id);
     const idMesaBloqueada = dto.idMesa ?? reservaInicial.mesa.id;
     let saved: Reserva;
@@ -454,6 +465,8 @@ export class ReservasService {
     try {
       const resultado = await this.reservasRepo.manager.transaction(
         async (manager) => {
+          if (idActor !== undefined)
+            await manager.query("SELECT set_config('app.reserva_actor', $1, true)", [String(idActor)]);
           const mesasRepo = manager.getRepository(Mesa);
           await manager.query(
             'SELECT id_mesa FROM mesa WHERE id_mesa = $1 FOR UPDATE',
@@ -484,6 +497,13 @@ export class ReservasService {
             );
           }
           const estadoAnterior = reserva.estado;
+          if (estadoAnterior === 'pendiente') {
+            validarPlazoConfirmacion(
+              reserva.fecha,
+              reserva.hora,
+              reserva.mesa.restaurante.zonaHoraria || 'America/La_Paz',
+            );
+          }
           // RF-12: el panel solo confirma o rechaza solicitudes pendientes.
           // Cancelación del cliente y finalización automática tienen sus propios flujos.
           if (
@@ -501,6 +521,13 @@ export class ReservasService {
 
           if (dto.idMesa !== undefined) reserva.mesa = mesaBloqueada;
           if (dto.estado) reserva.estado = dto.estado;
+          if (
+            estadoAnterior === 'pendiente' &&
+            reserva.estado === 'confirmada' &&
+            !reserva.fechaConfirmacion
+          ) {
+            reserva.fechaConfirmacion = new Date();
+          }
           if (dto.fecha) reserva.fecha = dto.fecha;
           if (dto.hora) reserva.hora = dto.hora;
           if (
@@ -574,6 +601,16 @@ export class ReservasService {
             }
           }
 
+          if (
+            reserva.estado === 'pendiente' ||
+            (estadoAnterior === 'pendiente' && reserva.estado === 'confirmada')
+          ) {
+            validarPlazoConfirmacion(
+              reserva.fecha,
+              reserva.hora,
+              reserva.mesa.restaurante.zonaHoraria || 'America/La_Paz',
+            );
+          }
           const reservaGuardada = await manager.save(Reserva, reserva);
           changed = estadoAnterior !== reservaGuardada.estado;
           const aviso =
@@ -611,9 +648,9 @@ export class ReservasService {
     return saved;
   }
 
-  // Cancela una reserva desde el restaurante y comunica el cambio.
-  async eliminar(id: number): Promise<void> {
-    const cancelada = await this.reservasRepo.manager.transaction(
+  // Registra la llegada del cliente dentro de la tolerancia establecida.
+  async registrarLlegada(id: number): Promise<Reserva> {
+    const resultado = await this.reservasRepo.manager.transaction(
       async (manager) => {
         await manager.query(
           'SELECT id_reserva FROM reservas WHERE id_reserva = $1 FOR UPDATE',
@@ -623,12 +660,121 @@ export class ReservasService {
           where: { id },
           relations: { usuario: true, mesa: { restaurante: true } },
         });
-        if (!reserva) throw new NotFoundException(`Reserva #${id} no encontrada`);
+        if (!reserva)
+          throw new NotFoundException(`Reserva #${id} no encontrada`);
+        if (reserva.estado !== 'confirmada') {
+          throw new BadRequestException(
+            'Solo se puede registrar la llegada de una reserva confirmada',
+          );
+        }
+        if (reserva.fechaLlegada) return { reserva, cambio: false };
+
+        const zona = reserva.mesa.restaurante.zonaHoraria || 'America/La_Paz';
+        const ahora = Date.now();
+        if (
+          !estaDentroDeVentanaLlegada(reserva.fecha, reserva.hora, zona, ahora)
+        ) {
+          throw new BadRequestException(
+            'La llegada solo puede registrarse desde 15 minutos antes y hasta 15 minutos después de la hora reservada',
+          );
+        }
+
+        reserva.fechaLlegada = new Date(ahora);
+        return { reserva: await manager.save(Reserva, reserva), cambio: true };
+      },
+    );
+
+    if (resultado.cambio) {
+      await this.reservasGateway.emitActualizacionReserva(
+        resultado.reserva.id,
+        resultado.reserva.estado,
+        resultado.reserva.mesa.restaurante.id,
+        resultado.reserva.usuario?.id ?? null,
+      );
+    }
+    return resultado.reserva;
+  }
+
+  // Marca la inasistencia y libera la mesa para otros horarios disponibles.
+  async marcarInasistencia(id: number, idActor?: number): Promise<Reserva> {
+    const resultado = await this.reservasRepo.manager.transaction(
+      async (manager) => {
+        if (idActor !== undefined)
+          await manager.query("SELECT set_config('app.reserva_actor', $1, true)", [String(idActor)]);
+        await manager.query(
+          'SELECT id_reserva FROM reservas WHERE id_reserva = $1 FOR UPDATE',
+          [id],
+        );
+        const actual = await manager.findOne(Reserva, {
+          where: { id },
+          relations: { usuario: true, mesa: { restaurante: true } },
+        });
+        if (!actual)
+          throw new NotFoundException(`Reserva #${id} no encontrada`);
+        if (actual.estado !== 'confirmada') {
+          throw new BadRequestException(
+            'Solo se puede registrar la inasistencia de una reserva confirmada',
+          );
+        }
+        if (actual.fechaLlegada) {
+          throw new BadRequestException(
+            'La llegada ya fue registrada para esta reserva',
+          );
+        }
+
+        const zona = actual.mesa.restaurante.zonaHoraria || 'America/La_Paz';
+        const limite = limiteLlegadaReserva(actual.fecha, actual.hora, zona);
+        if (Date.now() <= limite) {
+          throw new BadRequestException(
+            `La inasistencia se puede marcar después de los ${TOLERANCIA_LLEGADA_MINUTOS} minutos de tolerancia`,
+          );
+        }
+
+        actual.estado = 'no_asistio';
+        const reserva = await manager.save(Reserva, actual);
+        const notificacion = reserva.usuario
+          ? await this.notificaciones.crearPorInasistencia(manager, reserva)
+          : null;
+        return { reserva, notificacion };
+      },
+    );
+
+    if (resultado.notificacion) {
+      void this.notificaciones.enviarPush(resultado.notificacion);
+    }
+    const { reserva } = resultado;
+    await this.reservasGateway.emitActualizacionReserva(
+      reserva.id,
+      reserva.estado,
+      reserva.mesa.restaurante.id,
+      reserva.usuario?.id ?? null,
+    );
+    return reserva;
+  }
+
+  // Cancela una reserva desde el restaurante y comunica el cambio.
+  async eliminar(id: number, idActor?: number): Promise<void> {
+    const cancelada = await this.reservasRepo.manager.transaction(
+      async (manager) => {
+        if (idActor !== undefined)
+          await manager.query("SELECT set_config('app.reserva_actor', $1, true)", [String(idActor)]);
+        await manager.query(
+          'SELECT id_reserva FROM reservas WHERE id_reserva = $1 FOR UPDATE',
+          [id],
+        );
+        const reserva = await manager.findOne(Reserva, {
+          where: { id },
+          relations: { usuario: true, mesa: { restaurante: true } },
+        });
+        if (!reserva)
+          throw new NotFoundException(`Reserva #${id} no encontrada`);
         if (reserva.estado === 'cancelada') return null;
         if (!['pendiente', 'confirmada'].includes(reserva.estado)) {
           throw new BadRequestException('Esta reserva ya no se puede cancelar');
         }
         reserva.estado = 'cancelada';
+        reserva.fechaCancelacion = new Date();
+        reserva.motivoCancelacion = 'Cancelada por el restaurante';
         await manager.save(Reserva, reserva);
         return {
           id: reserva.id,
@@ -651,9 +797,11 @@ export class ReservasService {
   async cancelarPorUsuario(
     id: number,
     idUsuario: number,
+    motivoCancelacion?: string,
   ): Promise<{ id: number; estado: string }> {
     const cancelada = await this.reservasRepo.manager.transaction(
       async (manager) => {
+        await manager.query("SELECT set_config('app.reserva_actor', $1, true)", [String(idUsuario)]);
         await manager.query(
           'SELECT id_reserva FROM reservas WHERE id_reserva = $1 FOR UPDATE',
           [id],
@@ -674,6 +822,9 @@ export class ReservasService {
           );
         }
         actual.estado = 'cancelada';
+        actual.fechaCancelacion = new Date();
+        actual.motivoCancelacion =
+          motivoCancelacion?.trim() || 'Cancelada por el cliente';
         await manager.save(Reserva, actual);
         return {
           id: actual.id,
