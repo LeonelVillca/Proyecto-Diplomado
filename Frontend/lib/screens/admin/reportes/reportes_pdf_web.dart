@@ -119,8 +119,8 @@ String _documento({
     ),
     (
       'Calificación media',
-      '${_num(resumen['calificacionMedia']).toStringAsFixed(1)} / 5',
-      '${_n(resumen['cantidadResenas'])} reseñas en el periodo',
+      _calificacion(resumen['calificacionMedia'], resumen['cantidadResenas']),
+      '${_n(resumen['cantidadResenas'])} ${_n(resumen['cantidadResenas']) == 1 ? 'reseña' : 'reseñas'} en el periodo',
       '#BE4B24',
     ),
   ];
@@ -187,7 +187,7 @@ String _documento({
   .compare-metric strong { display:block; margin-top:3px; font:600 17pt Georgia,serif; }
   .foot { margin:14px 0 0; padding-top:10px; border-top:1px solid var(--line); color:var(--muted); font-size:7.5pt; line-height:1.5; }
   @media screen and (max-width:760px) { .sheet { width:calc(100% - 20px); padding:20px; } .header { align-items:flex-start; flex-wrap:wrap; } .meta { width:100%; margin:4px 0 0 78px; padding:0; text-align:left; } .grid { grid-template-columns:1fr; } section.wide { grid-column:auto; } .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-  @media print { html,body { background:#fff; } body { -webkit-print-color-adjust:exact; print-color-adjust:exact; } .sheet { width:auto; max-width:none; margin:0; padding:0; border:0; border-radius:0; box-shadow:none; } .grid { gap:9px; } section { padding:12px; } }
+  @media print { html,body { background:#fff; } body { -webkit-print-color-adjust:exact; print-color-adjust:exact; } .sheet { width:auto; max-width:none; margin:0; padding:0; border:0; border-radius:0; box-shadow:none; } .grid { display:block; font-size:0; } .grid > section { display:inline-block; vertical-align:top; width:calc(50% - 5px); margin:0 5px 9px 0; padding:10px; font-size:9pt; } .grid > section.wide { width:100%; margin-right:0; } .barrow { margin:6px 0; } th,td { padding:5px 7px; } .section-note { margin-bottom:9px; } .donut-layout { min-height:140px; } .donut { flex-basis:140px; width:140px; height:140px; } }
 </style></head><body>
 <main class="sheet">
   <header class="header">$logoHtml<div class="brand"><div class="eyebrow">Mesa Chapaca · Informe de gestión</div><h1>Reporte de reservas y demanda</h1><div class="restaurant">${_escape(restaurante)}</div></div><div class="meta"><strong>Generado por:</strong> ${_escape(usuario)}<br><strong>Fecha y hora:</strong> ${_fechaHora(generado)}<br><strong>Periodo:</strong> ${_escape(periodo)}</div></header>
@@ -200,7 +200,7 @@ String _documento({
     <section><h2>Horas con más reservas</h2><p class="section-note">Distribución según la hora de inicio reservada.</p>${_tablaHoras(reporte['demandaPorHora'])}</section>
     <section><h2>Utilización de mesas</h2><p class="section-note">Porcentaje estimado y tiempo reservado por mesa.</p>${_usoMesas(reporte['usoMesas'])}</section>
     <section><h2>Motivos de cancelación</h2><p class="section-note">Causas registradas para las reservas canceladas.</p>${_barras(_filas(reporte['motivosCancelacion']), clave: 'motivo', campo: 'cantidad')}</section>
-    <section><h2>Tendencia de reseñas</h2><p class="section-note">Promedio de calificación y cantidad de reseñas por ${_escape(_agrupacion(agrupacion).toLowerCase())}.</p>${_tendenciaResenas(reporte['tendenciaResenas'], agrupacion)}</section>
+    <section><h2>Tendencia de reseñas</h2><p class="section-note">Promedio de calificación y cantidad de reseñas: ${_escape(_agrupacion(agrupacion).toLowerCase())}.</p>${_tendenciaResenas(reporte['tendenciaResenas'], agrupacion)}</section>
     <section><h2>Calificaciones recibidas</h2><p class="section-note">Distribución de reseñas según su puntuación.</p>${_donut(calificaciones, _n(resumen['cantidadResenas']))}</section>
     <section class="wide"><h2>Comparación de periodos</h2><p class="section-note">Periodo anterior de igual duración: ${_escape(_fecha(periodoAnterior['desde']))} – ${_escape(_fecha(periodoAnterior['hasta']))}.</p>${_comparacion(resumen, reservasAnteriores, resenasAnteriores)}</section>
   </div>
@@ -298,7 +298,7 @@ String _usoMesas(dynamic datos) {
   final barras = filas
       .map(
         (fila) => {
-          'label': 'Mesa ${_texto(fila['mesa'])}',
+          'label': _nombreMesa(fila['mesa']),
           'value': _num(fila['porcentaje']),
           'color': '#55684B',
         },
@@ -307,7 +307,7 @@ String _usoMesas(dynamic datos) {
   final detalles = filas
       .map(
         (fila) => {
-          'mesa': 'Mesa ${_texto(fila['mesa'])}',
+          'mesa': _nombreMesa(fila['mesa']),
           'reservas': _n(fila['reservas']),
           'minutos': _n(fila['minutos']),
         },
@@ -341,11 +341,17 @@ String _comparacion(
     },
     {
       'dato': 'Calificación media',
-      'actual': _num(actual['calificacionMedia']).toStringAsFixed(1),
-      'anterior': _num(resenasAnteriores['promedio']).toStringAsFixed(1),
+      'actual': _calificacion(
+        actual['calificacionMedia'],
+        actual['cantidadResenas'],
+      ),
+      'anterior': _calificacion(
+        resenasAnteriores['promedio'],
+        resenasAnteriores['cantidad'],
+      ),
     },
   ];
-  return '<div class="compare"><div class="compare-item"><div class="compare-title">Periodo actual</div><div class="compare-numbers"><div class="compare-metric"><small>Reservas</small><strong>$actualReservas</strong></div><div class="compare-metric"><small>Comensales</small><strong>${_n(actual['personas'])}</strong></div><div class="compare-metric"><small>Calificación</small><strong>${_num(actual['calificacionMedia']).toStringAsFixed(1)} / 5</strong></div></div></div><div class="compare-item"><div class="compare-title">Periodo anterior</div><div class="compare-numbers"><div class="compare-metric"><small>Reservas</small><strong>$anteriorReservas</strong></div><div class="compare-metric"><small>Comensales</small><strong>${_n(anterior['personas'])}</strong></div><div class="compare-metric"><small>Calificación</small><strong>${_num(resenasAnteriores['promedio']).toStringAsFixed(1)} / 5</strong></div></div></div></div><p class="section-note">${_escape(resumenVariacion)}</p>${_tabla(anteriores, ['dato', 'actual', 'anterior'], ['Indicador', 'Actual', 'Anterior'])}';
+  return '<div class="compare"><div class="compare-item"><div class="compare-title">Periodo actual</div><div class="compare-numbers"><div class="compare-metric"><small>Reservas</small><strong>$actualReservas</strong></div><div class="compare-metric"><small>Comensales</small><strong>${_n(actual['personas'])}</strong></div><div class="compare-metric"><small>Calificación</small><strong>${_calificacion(actual['calificacionMedia'], actual['cantidadResenas'])}</strong></div></div></div><div class="compare-item"><div class="compare-title">Periodo anterior</div><div class="compare-numbers"><div class="compare-metric"><small>Reservas</small><strong>$anteriorReservas</strong></div><div class="compare-metric"><small>Comensales</small><strong>${_n(anterior['personas'])}</strong></div><div class="compare-metric"><small>Calificación</small><strong>${_calificacion(resenasAnteriores['promedio'], resenasAnteriores['cantidad'])}</strong></div></div></div></div><p class="section-note">${_escape(resumenVariacion)}</p>${_tabla(anteriores, ['dato', 'actual', 'anterior'], ['Indicador', 'Actual', 'Anterior'])}';
 }
 
 String _barras(
@@ -372,7 +378,7 @@ String _barras(
         ? _texto(fila[etiquetaKey])
         : etiqueta(fila[etiquetaKey]);
     final porcentaje = (100 * valor / maximo).clamp(0, 100);
-    final mostrado = sufijo == '%' || sufijo.contains('/5')
+    final mostrado = sufijo == '%' || sufijo.replaceAll(' ', '').contains('/5')
         ? valor.toStringAsFixed(1)
         : _n(valor).toString();
     final color = fila['color']?.toString() ?? '#BE4B24';
@@ -523,3 +529,14 @@ String _escape(String value) => value
 
 String _fechaHora(DateTime date) =>
     '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+
+String _nombreMesa(dynamic valor) {
+  final nombre = _texto(valor).trim();
+  return RegExp(r'^mesa\b', caseSensitive: false).hasMatch(nombre)
+      ? nombre
+      : 'Mesa $nombre';
+}
+
+String _calificacion(dynamic promedio, dynamic cantidad) => _n(cantidad) == 0
+    ? 'Sin reseñas'
+    : '${_num(promedio).toStringAsFixed(1)} / 5';

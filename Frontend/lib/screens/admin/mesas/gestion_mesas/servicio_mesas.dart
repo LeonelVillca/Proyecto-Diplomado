@@ -188,11 +188,16 @@ extension _ServicioMesas on _GestionMesasScreenState {
           AdminNotificationModal.success(context, 'Mesa guardada exitosamente');
         }
       } else {
-        throw Exception();
+        final body = jsonDecode(utf8.decode(res.bodyBytes));
+        final mensaje = body is Map ? body['message'] : null;
+        throw Exception(mensaje is String ? mensaje : 'No pudimos guardar la mesa.');
       }
     } catch (e) {
       if (mounted) {
-        AdminNotificationModal.error(context, 'No pudimos guardar la mesa.');
+        AdminNotificationModal.error(
+          context,
+          e.toString().replaceFirst('Exception: ', ''),
+        );
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);

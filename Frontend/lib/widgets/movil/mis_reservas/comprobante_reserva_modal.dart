@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/controllers/movil/auth_controller.dart';
 import 'package:frontend/core/movil/consumer_design.dart';
 import 'package:frontend/models/admin/reserva_admin_model.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -67,7 +68,10 @@ class _ComprobanteReservaSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final codigo = 'MC-${reserva.id.toString().padLeft(6, '0')}';
+    final nombreSesion = AuthScope.of(context).displayName?.trim();
+    final nombreCliente = reserva.nombreComensal != 'Comensal'
+        ? reserva.nombreComensal
+        : (nombreSesion?.isNotEmpty == true ? nombreSesion! : null);
     final theme = Theme.of(context);
     return Material(
       color: ConsumerColors.card,
@@ -135,8 +139,6 @@ class _ComprobanteReservaSheet extends StatelessWidget {
                 children: [
                   _EstadoConfirmado(),
                   const SizedBox(height: 16),
-                  _CodigoReserva(codigo: codigo),
-                  const SizedBox(height: 16),
                   _Restaurante(reserva: reserva),
                   const SizedBox(height: 20),
                   Text(
@@ -186,10 +188,21 @@ class _ComprobanteReservaSheet extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  _DatoReserva(
-                    icono: LucideIcons.userRound,
-                    etiqueta: 'Cliente',
-                    valor: reserva.nombreComensal,
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: ConsumerColors.paper,
+                      border: Border.all(color: ConsumerColors.line),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: _DatoReserva(
+                      icono: LucideIcons.userRound,
+                      etiqueta: 'Cliente',
+                      valor: nombreCliente ?? 'Nombre no disponible',
+                    ),
                   ),
                   if ((reserva.telefonoComensal ?? '').trim().isNotEmpty)
                     _DatoReserva(
@@ -323,50 +336,6 @@ class _EstadoConfirmado extends StatelessWidget {
               color: ConsumerColors.success,
               fontWeight: FontWeight.w800,
             ),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _CodigoReserva extends StatelessWidget {
-  const _CodigoReserva({required this.codigo});
-
-  final String codigo;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: ConsumerColors.paper,
-      border: Border.all(color: ConsumerColors.line),
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: Row(
-      children: [
-        const Icon(LucideIcons.hash, color: ConsumerColors.wine, size: 20),
-        const SizedBox(width: 11),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Código de reserva',
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: ConsumerColors.inkSoft),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                codigo,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: ConsumerColors.ink,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1,
-                ),
-              ),
-            ],
           ),
         ),
       ],

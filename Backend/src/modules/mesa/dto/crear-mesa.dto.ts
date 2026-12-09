@@ -6,6 +6,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -28,6 +29,7 @@ export class CrearMesaDto {
   )
   @IsInt({ message: 'La capacidad debe ser un número entero' })
   @Min(1, { message: 'La capacidad debe ser mayor que cero' })
+  @Max(15, { message: 'La capacidad máxima es de 15 personas' })
   capacidad: number;
 
   @IsOptional()

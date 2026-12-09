@@ -198,8 +198,19 @@ extension _ControladorMesas on _GestionMesasScreenState {
               decoration: AdminInputDecoration.get(
                 labelText: 'Identificador (Ej: Mesa 1, Barra 2)',
               ),
-              validator: (v) =>
-                  v == null || v.trim().isEmpty ? 'Requerido' : null,
+              validator: (v) {
+                final identificador = v?.trim() ?? '';
+                if (identificador.isEmpty) return 'Requerido';
+                if (_mesas.any(
+                  (otra) =>
+                      otra.id != mesa?.id &&
+                      otra.numeroMesa.trim().toLowerCase() ==
+                          identificador.toLowerCase(),
+                )) {
+                  return 'Ya existe una mesa con este identificador';
+                }
+                return null;
+              },
             ),
             const SizedBox(height: 16),
             TextFormField(
@@ -209,10 +220,13 @@ extension _ControladorMesas on _GestionMesasScreenState {
               decoration: AdminInputDecoration.get(
                 labelText: 'Capacidad de Personas',
               ),
-              validator: (v) =>
-                  v == null || v.trim().isEmpty || int.tryParse(v) == null
-                  ? 'Número válido requerido'
-                  : null,
+              validator: (v) {
+                final capacidad = int.tryParse(v?.trim() ?? '');
+                if (capacidad == null || capacidad < 1 || capacidad > 15) {
+                  return 'Ingresa una capacidad entre 1 y 15 personas';
+                }
+                return null;
+              },
             ),
             if (mesa != null) ...[
               const SizedBox(height: 16),

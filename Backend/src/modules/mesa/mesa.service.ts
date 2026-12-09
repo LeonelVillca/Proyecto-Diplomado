@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Mesa } from './mesa.entity';
@@ -22,6 +22,17 @@ export class MesaService {
     private readonly restauranteRepository: Repository<Restaurante>,
   ) {}
 
+  // Evita identificadores repetidos en un mismo restaurante.
+  private async validarIdentificador(repo: Repository<Mesa>, idRestaurante: number, numero: string, idActual?: number): Promise<string> {
+    const limpio = numero.trim();
+    if (!limpio) throw new BadRequestException('Indica el identificador de la mesa');
+    const mesas = await repo.find({ where: { restaurante: { id: idRestaurante } } });
+    if (mesas.some((mesa) => mesa.id !== idActual && mesa.numeroMesa.trim().toLowerCase() === limpio.toLowerCase())) {
+      throw new ConflictException('Ya existe una mesa con ese identificador en tu restaurante');
+    }
+    return limpio;
+  }
+
   // Crea una mesa.
   async crear(dto: CrearMesaDto): Promise<Mesa> {
     const restaurante = await this.restauranteRepository.findOneBy({
@@ -33,8 +44,9 @@ export class MesaService {
       );
     }
 
+    const numeroMesa = await this.validarIdentificador(this.mesaRepository, dto.idRestaurante, dto.numeroMesa);
     const mesa = this.mesaRepository.create({
-      numeroMesa: dto.numeroMesa,
+      numeroMesa,
       capacidad: dto.capacidad,
       estado: dto.estado,
       estadoHasta:
@@ -91,6 +103,9 @@ export class MesaService {
         throw new NotFoundException(`Mesa con id ${id} no encontrada`);
       }
 
+      if (dto.numeroMesa !== undefined) {
+        dto.numeroMesa = await this.validarIdentificador(mesasRepo, mesa.restaurante.id, dto.numeroMesa, id);
+      }
       Object.assign(mesa, dto);
       if (dto.estado !== undefined) {
         mesa.estadoHasta = ['ocupada', 'reservada'].includes(dto.estado)

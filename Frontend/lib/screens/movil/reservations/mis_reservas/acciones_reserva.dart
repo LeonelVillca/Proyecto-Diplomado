@@ -11,8 +11,6 @@ extension _AccionesReserva on _ReservationsScreenState {
           for (final opcion in const [
             'Imprevisto personal',
             'Cambio de horario',
-            'Reserva duplicada',
-            'Error en los datos',
             'Otro motivo',
           ])
             SimpleDialogOption(
