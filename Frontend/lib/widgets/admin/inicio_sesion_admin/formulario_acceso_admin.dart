@@ -64,58 +64,68 @@ extension _FormularioAccesoAdmin on _AdminLoginScreenState {
           ),
         ),
         this._buildInlineMessage(),
-        const SizedBox(height: 24),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              children: [
-                SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: Checkbox(
-                    value: _rememberMe,
-                    onChanged: (v) => setState(() => _rememberMe = v ?? false),
-                    activeColor: authWine,
-                    side: const BorderSide(
-                      color: Color(0xFFDCD6CC),
-                      width: 1.5,
+        Visibility(
+          visible: false,
+          child: Column(
+            children: [
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: Checkbox(
+                          value: _rememberMe,
+                          onChanged: (v) =>
+                              setState(() => _rememberMe = v ?? false),
+                          activeColor: authWine,
+                          side: const BorderSide(
+                            color: Color(0xFFDCD6CC),
+                            width: 1.5,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        'Recordarme',
+                        style: GoogleFonts.manrope(
+                          color: authInkSoft,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      _recoveryCorreoCtrl.text = _correoCtrl.text;
+                      setState(
+                        () => _screenState = AuthScreenState.paso1Correo,
+                      );
+                    },
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      alignment: Alignment.centerRight,
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(6),
+                    child: Text(
+                      'Olvidaste tu contrasena?',
+                      style: GoogleFonts.manrope(
+                        color: authWine,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  'Recordarme',
-                  style: GoogleFonts.manrope(
-                    color: authInkSoft,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-            TextButton(
-              onPressed: () {
-                _recoveryCorreoCtrl.text = _correoCtrl.text;
-                setState(() => _screenState = AuthScreenState.paso1Correo);
-              },
-              style: TextButton.styleFrom(
-                padding: EdgeInsets.zero,
-                alignment: Alignment.centerRight,
+                ],
               ),
-              child: Text(
-                'Olvidaste tu contrasena?',
-                style: GoogleFonts.manrope(
-                  color: authWine,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 32),
         AuthSubmitButton(
@@ -123,37 +133,44 @@ extension _FormularioAccesoAdmin on _AdminLoginScreenState {
           loading: _isLoading,
           onPressed: _login,
         ),
-        const SizedBox(height: 32),
-        const Divider(color: Color(0xFFF0EBE1), height: 1),
-        const SizedBox(height: 24),
-        Wrap(
-          alignment: WrapAlignment.center,
-          children: [
-            Text(
-              'Todavia no tienes cuenta? ',
-              style: GoogleFonts.manrope(
-                color: authInkSoft,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
+        Visibility(
+          visible: false,
+          child: Column(
+            children: [
+              const SizedBox(height: 32),
+              const Divider(color: Color(0xFFF0EBE1), height: 1),
+              const SizedBox(height: 24),
+              Wrap(
+                alignment: WrapAlignment.center,
+                children: [
+                  Text(
+                    'Todavia no tienes cuenta? ',
+                    style: GoogleFonts.manrope(
+                      color: authInkSoft,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const SolicitudRegistroScreen(),
+                      ),
+                    ),
+                    child: Text(
+                      'Registra tu restaurante',
+                      style: GoogleFonts.manrope(
+                        color: authWine,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-            GestureDetector(
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const SolicitudRegistroScreen(),
-                ),
-              ),
-              child: Text(
-                'Registra tu restaurante',
-                style: GoogleFonts.manrope(
-                  color: authWine,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );

@@ -31,3 +31,6 @@ temp_old_login*.dart
 
 /Backend/scripts/proxy_revision.local.cjs
 /Frontend/android/.kotlin/
+
+# Archivos temporales de revisión
+/tmp/
