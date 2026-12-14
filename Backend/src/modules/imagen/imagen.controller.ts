@@ -20,19 +20,23 @@ import { ImagenService } from './imagen.service';
 import { CrearImagenDto } from './dto/crear-imagen.dto';
 import { ActualizarImagenDto } from './dto/actualizar-imagen.dto';
 import { Imagen } from './imagen.entity';
+import { CatalogoCambios } from '../../core/catalogo/catalogo-cambios.module';
 
 @Controller('imagen')
 @UseGuards(JwtAuthGuard, RolesGuard, OwnershipGuard)
 export class ImagenController {
   // Recibe los servicios y repositorios que necesita esta clase.
-  constructor(private readonly imagenService: ImagenService) {}
+  constructor(
+    private readonly imagenService: ImagenService,
+    private readonly catalogo: CatalogoCambios,
+  ) {}
 
   // Crea una imagen.
   @Roles('admin_restaurante', 'admin_sistema')
   @CheckOwnership('imagen')
   @Post()
   crear(@Body() dto: CrearImagenDto): Promise<Imagen> {
-    return this.imagenService.crear(dto);
+    return this.catalogo.notificarTras('perfil', this.imagenService.crear(dto));
   }
 
   // Lista las imágenes.
@@ -68,7 +72,10 @@ export class ImagenController {
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ActualizarImagenDto,
   ): Promise<Imagen> {
-    return this.imagenService.actualizar(id, dto);
+    return this.catalogo.notificarTras(
+      'perfil',
+      this.imagenService.actualizar(id, dto),
+    );
   }
 
   // Elimina una imagen.
@@ -76,6 +83,9 @@ export class ImagenController {
   @CheckOwnership('imagen')
   @Delete(':id')
   eliminar(@Param('id', ParseIntPipe) id: number): Promise<void> {
-    return this.imagenService.eliminar(id);
+    return this.catalogo.notificarTras(
+      'perfil',
+      this.imagenService.eliminar(id),
+    );
   }
 }

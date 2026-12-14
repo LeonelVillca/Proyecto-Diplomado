@@ -2,6 +2,7 @@ import { ReservasGateway } from './reservas.gateway';
 import { UsuarioRol } from '../usuario-rol/usuario-rol.entity';
 import { UsuarioRestaurante } from '../usuario-restaurante/usuario-restaurante.entity';
 import { UsuarioRestauranteAccesoService } from '../usuario-restaurante/usuario-restaurante-acceso.service';
+import { CatalogoCambios } from '../../core/catalogo/catalogo-cambios.module';
 
 describe('Privacidad de WebSocket de reservas', () => {
   function setup() {
@@ -20,13 +21,15 @@ describe('Privacidad de WebSocket de reservas', () => {
         ? { find: async ({ where }: any) => asignados.has(where.idUsuario)
           ? [{ idRestaurante: 8, activo: true }] : [] }
         : null };
+    const catalogo = new CatalogoCambios();
     const gateway = new ReservasGateway(
       { verifyAsync: async () => ({ sub: 1 }) } as any,
       strategy as any,
       new UsuarioRestauranteAccesoService(source as any),
+      catalogo,
     );
     gateway.server = { sockets: { sockets: new Map(sockets.map((s, i) => [String(i), s])) } } as any;
-    return { gateway, sockets, strategy, asignados };
+    return { gateway, sockets, strategy, asignados, catalogo };
   }
   it('envía al cliente, administrador asignado y admin de sistema; excluye al antiguo dueño y desconecta al revocado', async () => {
     const { gateway, sockets } = setup();
@@ -65,6 +68,22 @@ describe('Privacidad de WebSocket de reservas', () => {
     asignados.delete(2);
     await gateway.emitNuevaReserva(event);
     expect(sockets[1].emit).toHaveBeenCalledTimes(1);
+  });
+  it('avisa del cambio de catálogo después de guardar y sin enviar datos de restaurantes', async () => {
+    const { gateway, catalogo } = setup();
+    const emit = jest.fn();
+    gateway.afterInit({ use: jest.fn(), emit } as any);
+
+    await expect(
+      catalogo.notificarTras('menu', Promise.reject(new Error('No guardado'))),
+    ).rejects.toThrow('No guardado');
+    expect(emit).not.toHaveBeenCalled();
+
+    await expect(
+      catalogo.notificarTras('perfil', Promise.resolve({ id: 14 })),
+    ).resolves.toEqual({ id: 14 });
+    expect(emit).toHaveBeenCalledWith('catalogo_actualizado', 'perfil');
+    gateway.onModuleDestroy();
   });
   it('desconecta una conexión al expirar su JWT', () => {
     jest.useFakeTimers();

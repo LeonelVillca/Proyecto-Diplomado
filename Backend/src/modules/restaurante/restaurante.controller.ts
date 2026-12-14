@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Param,
   ParseIntPipe,
   Patch,
@@ -28,22 +29,30 @@ import { ActualizarRestauranteDto } from './dto/actualizar-restaurante.dto';
 import { Restaurante } from './restaurante.entity';
 import { RestaurantePublicoRespuesta } from './queries/restaurante-consultas.service';
 import { imageUploadOptions } from '../../core/security/uploads';
+import { CatalogoCambios } from '../../core/catalogo/catalogo-cambios.module';
 
 @Controller('restaurante')
 @UseGuards(JwtAuthGuard, RolesGuard, OwnershipGuard)
 export class RestauranteController {
   // Recibe los servicios y repositorios que necesita esta clase.
-  constructor(private readonly restauranteService: RestauranteService) {}
+  constructor(
+    private readonly restauranteService: RestauranteService,
+    private readonly catalogo: CatalogoCambios,
+  ) {}
 
   // Crea el perfil de un restaurante.
   @Roles('admin_sistema')
   @Post()
   crear(@Body() dto: CrearRestauranteDto): Promise<Restaurante> {
-    return this.restauranteService.crear(dto);
+    return this.catalogo.notificarTras(
+      'perfil',
+      this.restauranteService.crear(dto),
+    );
   }
 
   // Obtiene el ranking de restaurantes.
   @Get('ranking')
+  @Header('Cache-Control', 'private, no-store')
   obtenerRanking(@Query('limite') limite?: string): Promise<any[]> {
     const limiteNumero = limite === undefined ? undefined : Number(limite);
     return this.restauranteService.obtenerRanking(limiteNumero);
@@ -69,11 +78,15 @@ export class RestauranteController {
     @Param('id', ParseIntPipe) id: number,
     @Body('estado') estado: boolean,
   ): Promise<any> {
-    return this.restauranteService.cambiarEstadoComoAdministrador(id, estado);
+    return this.catalogo.notificarTras(
+      'perfil',
+      this.restauranteService.cambiarEstadoComoAdministrador(id, estado),
+    );
   }
 
   // Lista los restaurantes.
   @Get()
+  @Header('Cache-Control', 'private, no-store')
   listarTodos(): Promise<any[]> {
     return this.restauranteService.listarTodos();
   }
@@ -86,6 +99,7 @@ export class RestauranteController {
   }
   // Busca un restaurante por su identificador.
   @Get(':id')
+  @Header('Cache-Control', 'private, no-store')
   buscarPorId(
     @Param('id', ParseIntPipe) id: number,
   ): Promise<RestaurantePublicoRespuesta> {
@@ -100,7 +114,10 @@ export class RestauranteController {
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ActualizarRestauranteDto,
   ): Promise<Restaurante> {
-    return this.restauranteService.actualizar(id, dto);
+    return this.catalogo.notificarTras(
+      'perfil',
+      this.restauranteService.actualizar(id, dto),
+    );
   }
 
   // Elimina un restaurante.
@@ -108,7 +125,10 @@ export class RestauranteController {
   @CheckOwnership('restaurante')
   @Delete(':id')
   eliminar(@Param('id', ParseIntPipe) id: number): Promise<void> {
-    return this.restauranteService.eliminar(id);
+    return this.catalogo.notificarTras(
+      'perfil',
+      this.restauranteService.eliminar(id),
+    );
   }
 
   // Sube la imagen de portada del restaurante.
@@ -120,7 +140,10 @@ export class RestauranteController {
     @Param('id', ParseIntPipe) id: number,
     @UploadedFile() file: Express.Multer.File,
   ): Promise<Restaurante> {
-    return this.restauranteService.subirPortada(id, file);
+    return this.catalogo.notificarTras(
+      'perfil',
+      this.restauranteService.subirPortada(id, file),
+    );
   }
 
   // Sube el logotipo del restaurante.
@@ -132,7 +155,10 @@ export class RestauranteController {
     @Param('id', ParseIntPipe) id: number,
     @UploadedFile() file: Express.Multer.File,
   ): Promise<Restaurante> {
-    return this.restauranteService.subirLogo(id, file);
+    return this.catalogo.notificarTras(
+      'perfil',
+      this.restauranteService.subirLogo(id, file),
+    );
   }
 
   // Sube imágenes a la galería del restaurante.
@@ -144,6 +170,9 @@ export class RestauranteController {
     @Param('id', ParseIntPipe) id: number,
     @UploadedFiles() files: Express.Multer.File[],
   ): Promise<Restaurante> {
-    return this.restauranteService.subirGaleria(id, files);
+    return this.catalogo.notificarTras(
+      'perfil',
+      this.restauranteService.subirGaleria(id, files),
+    );
   }
 }

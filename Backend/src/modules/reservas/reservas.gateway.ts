@@ -1,10 +1,12 @@
 import { WebSocketGateway, WebSocketServer, OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect } from '@nestjs/websockets';
-import { Logger } from '@nestjs/common';
+import { Logger, OnModuleDestroy } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { JwtStrategy, JwtPayload } from '../auth/security/jwt.strategy';
 import { originAllowed } from '../../core/config/security.config';
 import { UsuarioRestauranteAccesoService } from '../usuario-restaurante/usuario-restaurante-acceso.service';
+import { CatalogoCambios } from '../../core/catalogo/catalogo-cambios.module';
+import { Subscription } from 'rxjs';
 
 type ReservationEvent = { id: number; idUsuario: number | null; idRestaurante: number; estado: string; [key: string]: unknown };
 
@@ -13,10 +15,11 @@ type ReservationEvent = { id: number; idUsuario: number | null; idRestaurante: n
   allowRequest: (req, cb) => cb(null, originAllowed(req.headers.origin)),
   maxHttpBufferSize: 16 * 1024,
 })
-export class ReservasGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
+export class ReservasGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect, OnModuleDestroy {
   private readonly logger = new Logger(ReservasGateway.name);
+  private cambiosCatalogo?: Subscription;
   // Recibe los servicios y repositorios que necesita esta clase.
-  constructor(private readonly jwtService: JwtService, private readonly strategy: JwtStrategy, private readonly accesoRestaurante: UsuarioRestauranteAccesoService) {}
+  constructor(private readonly jwtService: JwtService, private readonly strategy: JwtStrategy, private readonly accesoRestaurante: UsuarioRestauranteAccesoService, private readonly catalogo: CatalogoCambios) {}
 
   @WebSocketServer() server: Server;
 
@@ -33,6 +36,13 @@ export class ReservasGateway implements OnGatewayInit, OnGatewayConnection, OnGa
         next();
       } catch { next(new Error('Sesión inválida o expirada')); }
     });
+    this.cambiosCatalogo = this.catalogo.cambios.subscribe((tipo) =>
+      server.emit('catalogo_actualizado', tipo),
+    );
+  }
+
+  onModuleDestroy() {
+    this.cambiosCatalogo?.unsubscribe();
   }
 
   // Autoriza una conexión al canal de reservas.

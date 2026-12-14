@@ -56,6 +56,7 @@ class RestauranteClienteService {
       final List<dynamic> menus = jsonDecode(utf8.decode(response.bodyBytes));
       List<DishItem> dishes = [];
       for (var menu in menus) {
+        if (menu['disponibilidad'] == false) continue;
         if (menu['platos'] != null) {
           for (var plato in menu['platos']) {
             dishes.add(
@@ -224,7 +225,8 @@ class RestauranteClienteService {
       final tc = json['tipoComida'].toString().toLowerCase();
       if (cuisines.isEmpty && (tc.contains('hamburg') || tc.contains('burger')))
         cuisine = Cuisine.hamburguesas;
-      else if (cuisines.isEmpty && (tc.contains('parrilla') || tc.contains('carne')))
+      else if (cuisines.isEmpty &&
+          (tc.contains('parrilla') || tc.contains('carne')))
         cuisine = Cuisine.parrilla;
       else if (cuisines.isEmpty && (tc.contains('vino') || tc.contains('bar')))
         cuisine = Cuisine.vinoBar;
@@ -232,13 +234,16 @@ class RestauranteClienteService {
         cuisine = Cuisine.cafe;
       else if (cuisines.isEmpty && tc.contains('pizza'))
         cuisine = Cuisine.pizzeria;
-      else if (cuisines.isEmpty && (tc.contains('pasta') || tc.contains('ital')))
+      else if (cuisines.isEmpty &&
+          (tc.contains('pasta') || tc.contains('ital')))
         cuisine = Cuisine.pastas;
-      else if (cuisines.isEmpty && (tc.contains('postre') || tc.contains('helado')))
+      else if (cuisines.isEmpty &&
+          (tc.contains('postre') || tc.contains('helado')))
         cuisine = Cuisine.postres;
-      else if (cuisines.isEmpty && (tc.contains('sana') ||
-          tc.contains('healthy') ||
-          tc.contains('ensalada')))
+      else if (cuisines.isEmpty &&
+          (tc.contains('sana') ||
+              tc.contains('healthy') ||
+              tc.contains('ensalada')))
         cuisine = Cuisine.healthy;
     }
     if (cuisines.isEmpty) cuisines.add(cuisine);

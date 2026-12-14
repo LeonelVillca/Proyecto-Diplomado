@@ -6,6 +6,8 @@ import { CrearPlatoDto } from './dto/crear-plato.dto';
 import { DatosPlatoDto } from './dto/datos-plato.dto';
 import { ActualizarPlatoDto } from './dto/actualizar-plato.dto';
 import { Menu } from '../menu/menu.entity';
+import { filtrosMenuVisible } from '../menu/menu-visibilidad';
+import { AccesoRestaurante } from '../usuario-restaurante/usuario-restaurante-acceso.service';
 
 @Injectable()
 export class PlatoService {
@@ -62,14 +64,19 @@ export class PlatoService {
   }
 
   // Lista los platos.
-  listarTodos(): Promise<Plato[]> {
-    return this.platoRepository.find({ relations: { menu: true } });
+  listarTodos(acceso: AccesoRestaurante): Promise<Plato[]> {
+    return this.platoRepository.find({
+      where: filtrosMenuVisible(acceso).map((menu) => ({ menu })),
+      relations: { menu: true },
+    });
   }
 
   // Busca un plato por su identificador.
-  async buscarPorId(id: number): Promise<Plato> {
+  async buscarPorId(id: number, acceso?: AccesoRestaurante): Promise<Plato> {
     const plato = await this.platoRepository.findOne({
-      where: { id },
+      where: acceso
+        ? filtrosMenuVisible(acceso).map((menu) => ({ id, menu }))
+        : { id },
       relations: { menu: true },
     });
     if (!plato) {
@@ -79,9 +86,11 @@ export class PlatoService {
   }
 
   // Lista los platos de un menú.
-  listarPorMenu(idMenu: number): Promise<Plato[]> {
+  listarPorMenu(idMenu: number, acceso: AccesoRestaurante): Promise<Plato[]> {
     return this.platoRepository.find({
-      where: { menu: { id: idMenu } },
+      where: filtrosMenuVisible(acceso).map((menu) => ({
+        menu: { ...menu, id: idMenu },
+      })),
       relations: { menu: true },
     });
   }

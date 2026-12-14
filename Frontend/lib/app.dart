@@ -1,5 +1,9 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
+import 'package:flutter/material.dart';
+import 'package:socket_io_client/socket_io_client.dart' as io;
+
+import 'package:frontend/core/movil/api_config.dart';
 import 'package:frontend/core/movil/theme.dart';
 import 'package:frontend/core/movil/consumer_design.dart';
 import 'package:frontend/controllers/movil/auth_controller.dart';
@@ -17,25 +21,72 @@ class AppScopeManager extends StatefulWidget {
   State<AppScopeManager> createState() => _AppScopeManagerState();
 }
 
-class _AppScopeManagerState extends State<AppScopeManager> {
+class _AppScopeManagerState extends State<AppScopeManager>
+    with WidgetsBindingObserver {
   RestauranteController? _restauranteController;
   String? _lastToken;
+  io.Socket? _socketCatalogo;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _socketCatalogo?.dispose();
     _restauranteController?.dispose();
     super.dispose();
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final token = AuthScope.of(context).token;
+    if (_restauranteController != null && _lastToken == token) return;
+
+    _socketCatalogo?.dispose();
+    _socketCatalogo = null;
+    _restauranteController?.dispose();
+    _lastToken = token;
+    final controller = RestauranteController(token);
+    _restauranteController = controller;
+    if (token == null) return;
+
+    final socket = io.io(ApiConfig.baseUrl, <String, dynamic>{
+      'transports': ['websocket'],
+      'autoConnect': false,
+      'forceNew': true,
+      'auth': {'token': token},
+    });
+    _socketCatalogo = socket;
+    socket.onConnect((_) {
+      if (_socketCatalogo == socket) _sincronizarCatalogo();
+    });
+    socket.on('catalogo_actualizado', (tipo) {
+      if (_socketCatalogo != socket) return;
+      if (tipo == 'perfil') unawaited(controller.actualizarPerfil());
+      if (tipo == 'menu') controller.actualizarMenus();
+    });
+    socket.connect();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _sincronizarCatalogo();
+  }
+
+  void _sincronizarCatalogo() {
+    final controller = _restauranteController;
+    if (controller == null || _lastToken == null) return;
+    unawaited(controller.actualizarPerfil());
+    controller.actualizarMenus();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final auth = AuthScope.of(context);
-
-    if (_restauranteController == null || _lastToken != auth.token) {
-      _lastToken = auth.token;
-      _restauranteController = RestauranteController(auth.token);
-    }
-
     return RestauranteScope(
       controller: _restauranteController!,
       child: widget.child,

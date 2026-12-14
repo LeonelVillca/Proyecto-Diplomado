@@ -3,10 +3,12 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Param,
   ParseIntPipe,
   Patch,
   Post,
+  Req,
   UseGuards,
   UseInterceptors,
   UploadedFile,
@@ -26,6 +28,8 @@ import { PlatoService } from './plato.service';
 import { CrearPlatoDto } from './dto/crear-plato.dto';
 import { ActualizarPlatoDto } from './dto/actualizar-plato.dto';
 import { Plato } from './plato.entity';
+import { CatalogoCambios } from '../../core/catalogo/catalogo-cambios.module';
+import { UsuarioRestauranteAccesoService } from '../usuario-restaurante/usuario-restaurante-acceso.service';
 
 @Controller('plato')
 @UseGuards(JwtAuthGuard, RolesGuard, OwnershipGuard)
@@ -34,6 +38,8 @@ export class PlatoController {
   constructor(
     private readonly platoService: PlatoService,
     private readonly images: PublicImageStorageService,
+    private readonly accesoRestaurante: UsuarioRestauranteAccesoService,
+    private readonly catalogo: CatalogoCambios,
   ) {}
 
   // Recibe la foto de un plato.
@@ -70,27 +76,37 @@ export class PlatoController {
   @CheckOwnership('plato')
   @Post()
   crear(@Body() dto: CrearPlatoDto): Promise<Plato> {
-    return this.platoService.crear(dto);
+    return this.catalogo.notificarTras('menu', this.platoService.crear(dto));
   }
 
   // Lista los platos.
   @Get()
-  listarTodos(): Promise<Plato[]> {
-    return this.platoService.listarTodos();
+  @Header('Cache-Control', 'private, no-store')
+  async listarTodos(@Req() req: { user: { id: number } }): Promise<Plato[]> {
+    const acceso = await this.accesoRestaurante.obtenerAcceso(req.user.id);
+    return this.platoService.listarTodos(acceso);
   }
 
   // Lista los platos de un menú.
   @Get('menu/:idMenu')
-  listarPorMenu(
+  @Header('Cache-Control', 'private, no-store')
+  async listarPorMenu(
     @Param('idMenu', ParseIntPipe) idMenu: number,
+    @Req() req: { user: { id: number } },
   ): Promise<Plato[]> {
-    return this.platoService.listarPorMenu(idMenu);
+    const acceso = await this.accesoRestaurante.obtenerAcceso(req.user.id);
+    return this.platoService.listarPorMenu(idMenu, acceso);
   }
 
   // Busca un plato por su identificador.
   @Get(':id')
-  buscarPorId(@Param('id', ParseIntPipe) id: number): Promise<Plato> {
-    return this.platoService.buscarPorId(id);
+  @Header('Cache-Control', 'private, no-store')
+  async buscarPorId(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: { user: { id: number } },
+  ): Promise<Plato> {
+    const acceso = await this.accesoRestaurante.obtenerAcceso(req.user.id);
+    return this.platoService.buscarPorId(id, acceso);
   }
 
   // Actualiza un plato.
@@ -101,7 +117,10 @@ export class PlatoController {
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ActualizarPlatoDto,
   ): Promise<Plato> {
-    return this.platoService.actualizar(id, dto);
+    return this.catalogo.notificarTras(
+      'menu',
+      this.platoService.actualizar(id, dto),
+    );
   }
 
   // Elimina un plato.
@@ -109,6 +128,6 @@ export class PlatoController {
   @CheckOwnership('plato')
   @Delete(':id')
   eliminar(@Param('id', ParseIntPipe) id: number): Promise<void> {
-    return this.platoService.eliminar(id);
+    return this.catalogo.notificarTras('menu', this.platoService.eliminar(id));
   }
 }

@@ -25,7 +25,7 @@ extension _AccionesDetalleRestaurante on _RestaurantDetailScreenState {
     );
   }
 
-  Widget _construirContenidoPestana() {
+  Widget _construirContenidoPestana(Restaurant restaurante) {
     if (_activeTab == 0) {
       if (_errorPlatos != null) {
         return Padding(
@@ -43,8 +43,8 @@ extension _AccionesDetalleRestaurante on _RestaurantDetailScreenState {
       return DetailMenuTab(dishes: _dishes!);
     } else if (_activeTab == 1) {
       return DetailInfoTab(
-        restaurant: widget.restaurant,
-        schedule: widget.restaurant.schedule,
+        restaurant: restaurante,
+        schedule: restaurante.schedule,
       );
     } else {
       if (_reviews == null)
@@ -64,7 +64,7 @@ extension _AccionesDetalleRestaurante on _RestaurantDetailScreenState {
 
       return DetailReviewsTab(
         reviews: _reviews!,
-        avgRating: avg > 0 ? avg : widget.restaurant.rating,
+        avgRating: avg > 0 ? avg : restaurante.rating,
       );
     }
   }

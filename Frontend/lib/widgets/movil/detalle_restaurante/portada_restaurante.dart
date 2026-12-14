@@ -13,11 +13,11 @@ class _EstadoPortadaRestaurante extends State<PortadaRestaurante> {
 
   @override
   Widget build(BuildContext context) {
-    final images = widget.restaurant.gallery.isNotEmpty
-        ? widget.restaurant.gallery
-        : (widget.restaurant.photoUrl != null
-              ? [widget.restaurant.photoUrl!]
-              : <String>[]);
+    final fotoPortada = widget.restaurant.photoUrl;
+    final images = [
+      if (fotoPortada != null && fotoPortada.isNotEmpty) fotoPortada,
+      ...widget.restaurant.gallery.where((url) => url != fotoPortada),
+    ];
     final cover = images.isNotEmpty && _selectedIndex < images.length
         ? images[_selectedIndex]
         : (images.isNotEmpty ? images.first : null);

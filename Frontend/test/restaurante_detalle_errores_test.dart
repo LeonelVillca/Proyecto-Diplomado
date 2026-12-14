@@ -65,6 +65,7 @@ Future<void> entorno(
   int catalogStatus = 200,
   Object? catalogError,
   List<int> ids = const [1, 2],
+  String Function(int)? nombreCatalogo,
 }) async {
   tester.view.physicalSize = const Size(430, 1100);
   tester.view.devicePixelRatio = 1;
@@ -111,7 +112,7 @@ Future<void> entorno(
           for (final id in ids)
             {
               'id': id,
-              'nombre': 'Restaurante $id',
+              'nombre': nombreCatalogo?.call(id) ?? 'Restaurante $id',
               'descripcion': 'Descripción $id',
               'direccion': 'Tarija $id',
               'tipoComida': 'Típica',
@@ -133,6 +134,41 @@ Future<void> entorno(
 }
 
 void main() {
+  testWidgets('actualiza un perfil abierto y descarta menús ocultos', (
+    tester,
+  ) async {
+    var oculto = false;
+    var nombre = 'Restaurante 1';
+    await entorno(
+      tester,
+      nombreCatalogo: (id) => id == 1 ? nombre : 'Restaurante $id',
+      menu: (id) async => jsonResponse([
+        {...menus(id).single, 'disponibilidad': !oculto},
+      ]),
+      comprobar: (_, _) async {
+        expect(find.text('Restaurante 1'), findsOneWidget);
+        expect(find.text('Plato 1'), findsOneWidget);
+        final catalogo = RestauranteScope.of(
+          tester.element(find.byType(RestaurantDetailScreen)),
+          listen: false,
+        );
+        oculto = true;
+        nombre = 'Perfil actualizado';
+        catalogo.actualizarMenus();
+        unawaited(catalogo.actualizarPerfil());
+        await avanzar(tester);
+        expect(find.text('Perfil actualizado'), findsOneWidget);
+        expect(find.text('Menú no disponible'), findsOneWidget);
+        expect(find.text('Plato 1'), findsNothing);
+
+        oculto = false;
+        catalogo.actualizarMenus();
+        await avanzar(tester);
+        expect(find.text('Plato 1'), findsOneWidget);
+      },
+    );
+  });
+
   testWidgets(
     'RF-03/04: muestra restaurante y sus menús/platos sin repetir la consulta general',
     (tester) async {

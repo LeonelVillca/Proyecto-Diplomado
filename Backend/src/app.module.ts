@@ -4,6 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { AuditInterceptor } from './core/security/audit.interceptor';
+import { CatalogoCambiosModule } from './core/catalogo/catalogo-cambios.module';
 
 import databaseConfig from './core/config/database.config';
 import {
@@ -53,6 +54,7 @@ import { ReportesModule } from './modules/reportes/reportes.module';
     // VUL-019: Rate limiting global — 100 peticiones por minuto por IP
     ThrottlerModule.forRoot(AUTH_RATE_LIMITS),
     UsuarioRestauranteModule,
+    CatalogoCambiosModule,
     StorageModule,
     UsuariosModule,
     RolesModule,

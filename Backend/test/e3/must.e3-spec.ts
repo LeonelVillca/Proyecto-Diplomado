@@ -6,12 +6,13 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { DataSource } from 'typeorm';
+import { DataSource, QueryFailedError } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 import { BCRYPT_COST } from '../../src/common/constants/security.constants';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module';
 import { FirebaseAdminService } from '../../src/modules/auth/firebase/firebase-admin.service';
+import { SesionesService } from '../../src/modules/auth/services/sesiones.service';
 import { Usuario } from '../../src/modules/usuarios/usuario.entity';
 import { CuentaAuth } from '../../src/modules/cuentas-auth/cuenta-auth.entity';
 import { Rol } from '../../src/modules/rol/rol.entity';
@@ -80,7 +81,19 @@ describe('E3: requisitos Must por API + PostgreSQL aislado', () => {
       const tables = rows
         .map(({ tablename }) => `"${tablename.replace(/"/g, '""')}"`)
         .join(', ');
-      await schema.query(`TRUNCATE ${tables} RESTART IDENTITY CASCADE`);
+      const truncate = `TRUNCATE ${tables} RESTART IDENTITY CASCADE`;
+      try {
+        await schema.query(truncate);
+      } catch (error) {
+        // Una escritura de auditoría puede seguir en curso tras recibir la respuesta HTTP.
+        if (
+          !(error instanceof QueryFailedError) ||
+          error.driverError.code !== '40P01'
+        ) {
+          throw error;
+        }
+        await schema.query(truncate);
+      }
     }
   }
 
@@ -537,6 +550,55 @@ describe('E3: requisitos Must por API + PostgreSQL aislado', () => {
         .get('/api/v1/menu/99999999')
         .set('Authorization', `Bearer ${token}`)
         .expect(404);
+    });
+    it('oculta el menú y sus platos al cliente, y permite al dueño volver a publicarlo', async () => {
+      const cliente = await googleToken();
+      const { token: admin } = await app
+        .get(SesionesService)
+        .emitirTokenAsync(fixture.admin);
+      const server = app.getHttpServer();
+      const rutaMenu = `/api/v1/menu/${fixture.menu.id}`;
+      const rutaLista = `/api/v1/menu/restaurante/${fixture.restaurante.id}`;
+
+      await request(server)
+        .patch(`${rutaMenu}/disponibilidad`)
+        .set('Authorization', `Bearer ${admin}`)
+        .send({ disponibilidad: false })
+        .expect(200);
+
+      const publicos = await request(server)
+        .get(rutaLista)
+        .set('Authorization', `Bearer ${cliente}`)
+        .expect(200);
+      expect(publicos.body).toEqual([]);
+      await request(server)
+        .get(rutaMenu)
+        .set('Authorization', `Bearer ${cliente}`)
+        .expect(404);
+      await request(server)
+        .get(`/api/v1/plato/menu/${fixture.menu.id}`)
+        .set('Authorization', `Bearer ${cliente}`)
+        .expect(200, []);
+      const propios = await request(server)
+        .get(rutaLista)
+        .set('Authorization', `Bearer ${admin}`)
+        .expect(200);
+      expect(propios.body).toEqual([
+        expect.objectContaining({ id: fixture.menu.id, disponibilidad: false }),
+      ]);
+
+      await request(server)
+        .patch(`${rutaMenu}/disponibilidad`)
+        .set('Authorization', `Bearer ${admin}`)
+        .send({ disponibilidad: true })
+        .expect(200);
+      const publicados = await request(server)
+        .get(rutaLista)
+        .set('Authorization', `Bearer ${cliente}`)
+        .expect(200);
+      expect(publicados.body).toEqual([
+        expect.objectContaining({ id: fixture.menu.id, disponibilidad: true }),
+      ]);
     });
   });
 

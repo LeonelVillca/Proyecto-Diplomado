@@ -3,6 +3,7 @@ part of '../restaurant_detail_screen.dart';
 extension _ResumenDetalleRestaurante on _RestaurantDetailScreenState {
   Widget _construirResumenRestaurante(
     BuildContext context,
+    Restaurant restaurante,
     String? openStatus,
   ) {
     return Container(
@@ -17,7 +18,7 @@ extension _ResumenDetalleRestaurante on _RestaurantDetailScreenState {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            widget.restaurant.name,
+            restaurante.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
@@ -34,9 +35,9 @@ extension _ResumenDetalleRestaurante on _RestaurantDetailScreenState {
             runSpacing: 7,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              if (widget.restaurant.reviewCount > 0)
-                ResumenCalificacion(restaurant: widget.restaurant),
-              _construirInsigniaCocina(),
+              if (restaurante.reviewCount > 0)
+                ResumenCalificacion(restaurant: restaurante),
+              _construirInsigniaCocina(restaurante),
             ],
           ),
           const SizedBox(height: 8),
@@ -54,7 +55,7 @@ extension _ResumenDetalleRestaurante on _RestaurantDetailScreenState {
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
-                  widget.restaurant.address ?? widget.restaurant.zone,
+                  restaurante.address ?? restaurante.zone,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: ConsumerColors.inkSoft,
                     fontWeight: FontWeight.w500,
@@ -72,8 +73,8 @@ extension _ResumenDetalleRestaurante on _RestaurantDetailScreenState {
     );
   }
 
-  String? _obtenerEstadoApertura() {
-    final schedules = widget.restaurant.schedule;
+  String? _obtenerEstadoApertura(Restaurant restaurante) {
+    final schedules = restaurante.schedule;
     if (schedules.isEmpty) return null;
 
     final now = DateTime.now();
@@ -137,7 +138,7 @@ extension _ResumenDetalleRestaurante on _RestaurantDetailScreenState {
     return hasValidSchedule ? 'Cerrado ahora' : null;
   }
 
-  Widget _construirInsigniaCocina() {
+  Widget _construirInsigniaCocina(Restaurant restaurante) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -154,7 +155,7 @@ extension _ResumenDetalleRestaurante on _RestaurantDetailScreenState {
           ),
           const SizedBox(width: 6),
           Text(
-            widget.restaurant.cuisineLabel,
+            restaurante.cuisineLabel,
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
               color: ConsumerColors.wine,
               fontSize: 11,

@@ -38,6 +38,10 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
   List<DishItem>? _dishes;
   String? _errorPlatos;
   int _solicitudPlatos = 0;
+  String? _restauranteCargandoPlatos;
+  bool _recargaPlatosPendiente = false;
+  RestauranteController? _catalogo;
+  int? _revisionMenus;
   List<ReviewItem>? _reviews;
   final ScrollController _scrollController = ScrollController();
 
@@ -46,8 +50,21 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _cargarPlatos();
       _cargarResenas();
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final catalogo = RestauranteScope.of(context);
+    if (_catalogo == catalogo && _revisionMenus == catalogo.revisionMenus) {
+      return;
+    }
+    _catalogo = catalogo;
+    _revisionMenus = catalogo.revisionMenus;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _cargarPlatos();
     });
   }
 
@@ -71,14 +88,13 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // El detalle reutiliza los datos generales ya recuperados por el catálogo.
     final ctrl = RestauranteScope.of(context);
+    final perfilActual = ctrl.buscarRestaurante(widget.restaurant.id);
     String? errorGeneral;
     if (ctrl.errorMessage != null) {
       errorGeneral =
           'No se pudo recuperar la información del restaurante. Revisa tu conexión e inténtalo de nuevo.';
-    } else if (!ctrl.isLoading &&
-        !ctrl.restaurants.any((r) => r.id == widget.restaurant.id)) {
+    } else if (!ctrl.isLoading && perfilActual == null) {
       errorGeneral = 'La información de este restaurante no está disponible.';
     }
     if (errorGeneral != null) {
@@ -101,7 +117,8 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
         ),
       );
     }
-    final openStatus = _obtenerEstadoApertura();
+    final restaurante = perfilActual ?? widget.restaurant;
+    final openStatus = _obtenerEstadoApertura(restaurante);
     return Scaffold(
       backgroundColor: ConsumerColors.paper,
       body: SafeArea(
@@ -120,7 +137,7 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                       left: 0,
                       right: 0,
                       height: _heroHeight,
-                      child: PortadaRestaurante(restaurant: widget.restaurant),
+                      child: PortadaRestaurante(restaurant: restaurante),
                     ),
                     Positioned(
                       top: 10,
@@ -134,7 +151,11 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                       top: _heroHeight - _summaryOverlap,
                       left: 0,
                       right: 0,
-                      child: _construirResumenRestaurante(context, openStatus),
+                      child: _construirResumenRestaurante(
+                        context,
+                        restaurante,
+                        openStatus,
+                      ),
                     ),
                   ],
                 ),
@@ -157,7 +178,7 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                 ),
                 child: KeyedSubtree(
                   key: ValueKey(_activeTab),
-                  child: _construirContenidoPestana(),
+                  child: _construirContenidoPestana(restaurante),
                 ),
               ),
             ),
@@ -166,7 +187,7 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
       ),
       bottomNavigationBar: _activeTab == 2
           ? BarraResenasRestaurante(onTap: () => _mostrarCrearResena(context))
-          : BarraReservaRestaurante(restaurant: widget.restaurant),
+          : BarraReservaRestaurante(restaurant: restaurante),
     );
   }
 }
